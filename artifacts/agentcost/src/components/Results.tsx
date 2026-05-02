@@ -2,9 +2,10 @@ import { CalculationResults, CalculatorInputs, formatCurrency, formatNumber } fr
 import { models } from '@/lib/models';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Share2, Check } from 'lucide-react';
+import { Copy, Share2, Check, Link } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
+import { buildShareUrl } from '@/lib/url-state';
 
 interface ResultsProps {
   results: CalculationResults;
@@ -14,35 +15,31 @@ interface ResultsProps {
 export function Results({ results, inputs }: ResultsProps) {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
+  const [urlCopied, setUrlCopied] = useState(false);
 
   const selectedModel = models.find(m => m.id === inputs.modelId) ?? models[0];
 
-  const getFullSummary = () => {
-    return [
-      `AgentCost.io — AI Agent Cost Estimate`,
-      `Model: ${selectedModel.name}`,
-      `Users: ${formatNumber(inputs.users)} | Runs/user/day: ${inputs.runsPerUserPerDay} | Steps/run: ${inputs.stepsPerRun}`,
-      ``,
-      `── Monthly Cost ──────────────────`,
-      `Total:              ${formatCurrency(results.monthlyCost)}`,
-      `Input tokens:       ${formatCurrency(results.inputCost)}`,
-      `Output tokens:      ${formatCurrency(results.outputCost)}`,
-      `Tools/APIs:         ${formatCurrency(results.toolCost)}`,
-      `Workflows:          ${formatCurrency(results.workflowCost)}`,
-      `Memory:             ${formatCurrency(results.memoryCost)}`,
-      ``,
-      `── Projections ──────────────────`,
-      `Daily:              ${formatCurrency(results.dailyCost)}`,
-      `Per run:            ${formatCurrency(results.costPerRun)}`,
-      `Per user/month:     ${formatCurrency(results.costPerUserPerMonth)}`,
-      `Yearly:             ${formatCurrency(results.yearlyCost)}`,
-      ``,
-      `Calculated at agentcost.io`,
-    ].join('\n');
-  };
-
-  const getShareText = () =>
-    `I estimated my AI agent will cost ${formatCurrency(results.monthlyCost)}/month using AgentCost.io`;
+  const getFullSummary = () => [
+    `AgentCost.io — AI Agent Cost Estimate`,
+    `Model: ${selectedModel.name}`,
+    `Users: ${formatNumber(inputs.users)} | Runs/user/day: ${inputs.runsPerUserPerDay} | Steps/run: ${inputs.stepsPerRun}`,
+    ``,
+    `── Monthly Cost ──────────────────`,
+    `Total:              ${formatCurrency(results.monthlyCost)}`,
+    `Input tokens:       ${formatCurrency(results.inputCost)}`,
+    `Output tokens:      ${formatCurrency(results.outputCost)}`,
+    `Tools/APIs:         ${formatCurrency(results.toolCost)}`,
+    `Workflows:          ${formatCurrency(results.workflowCost)}`,
+    `Memory:             ${formatCurrency(results.memoryCost)}`,
+    ``,
+    `── Projections ─────────────────`,
+    `Daily:              ${formatCurrency(results.dailyCost)}`,
+    `Per run:            ${formatCurrency(results.costPerRun)}`,
+    `Per user/month:     ${formatCurrency(results.costPerUserPerMonth)}`,
+    `Yearly:             ${formatCurrency(results.yearlyCost)}`,
+    ``,
+    `Calculated at ${buildShareUrl(inputs)}`,
+  ].join('\n');
 
   const handleCopyEstimate = async () => {
     try {
@@ -56,20 +53,41 @@ export function Results({ results, inputs }: ResultsProps) {
   };
 
   const handleShare = async () => {
-    const text = getShareText();
+    const shareUrl = buildShareUrl(inputs);
+    const shareText = `I estimated my AI agent will cost ${formatCurrency(results.monthlyCost)}/month — see my config:`;
+
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'AgentCost.io Estimate', text, url: window.location.href });
+        await navigator.share({
+          title: 'AgentCost.io — AI Agent Cost Estimate',
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
       } catch {
-        // User cancelled — no-op
+        // user cancelled — fall through to clipboard
       }
-    } else {
-      try {
-        await navigator.clipboard.writeText(text);
-        toast({ title: 'Share text copied', description: 'Paste it anywhere to share.' });
-      } catch {
-        toast({ title: 'Copy failed', description: 'Please copy manually.', variant: 'destructive' });
-      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      setUrlCopied(true);
+      setTimeout(() => setUrlCopied(false), 2500);
+      toast({ title: 'Link copied!', description: 'Share it anywhere — recipients will see your exact configuration.' });
+    } catch {
+      toast({ title: 'Copy failed', description: 'Please copy the URL manually.', variant: 'destructive' });
+    }
+  };
+
+  const handleCopyLink = async () => {
+    const shareUrl = buildShareUrl(inputs);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setUrlCopied(true);
+      setTimeout(() => setUrlCopied(false), 2500);
+      toast({ title: 'Link copied!', description: 'Recipients will see your exact configuration.' });
+    } catch {
+      toast({ title: 'Copy failed', description: 'Please copy the URL manually.', variant: 'destructive' });
     }
   };
 
@@ -141,11 +159,11 @@ export function Results({ results, inputs }: ResultsProps) {
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
             {[
-              { label: 'Input Tokens', value: results.inputCost, testId: 'result-input-cost' },
-              { label: 'Output Tokens', value: results.outputCost, testId: 'result-output-cost' },
-              { label: 'Tools / APIs', value: results.toolCost, testId: 'result-tool-cost' },
-              { label: 'Workflows', value: results.workflowCost, testId: 'result-workflow-cost' },
-              { label: 'Memory', value: results.memoryCost, testId: 'result-memory-cost' },
+              { label: 'Input Tokens',  value: results.inputCost,    testId: 'result-input-cost'    },
+              { label: 'Output Tokens', value: results.outputCost,   testId: 'result-output-cost'   },
+              { label: 'Tools / APIs',  value: results.toolCost,     testId: 'result-tool-cost'     },
+              { label: 'Workflows',     value: results.workflowCost, testId: 'result-workflow-cost' },
+              { label: 'Memory',        value: results.memoryCost,   testId: 'result-memory-cost'   },
             ].map(({ label, value, testId }) => (
               <div key={label} className="space-y-1">
                 <p className="text-xs text-muted-foreground">{label}</p>
@@ -154,7 +172,7 @@ export function Results({ results, inputs }: ResultsProps) {
                 </p>
                 <div className="h-1 rounded-full bg-border overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-primary/60"
+                    className="h-full rounded-full bg-primary/60 transition-all duration-300"
                     style={{
                       width: results.monthlyCost > 0
                         ? `${Math.min(100, (value / results.monthlyCost) * 100)}%`
@@ -179,6 +197,17 @@ export function Results({ results, inputs }: ResultsProps) {
           {copied ? <Check className="h-4 w-4 text-green-400" /> : <Copy className="h-4 w-4" />}
           {copied ? 'Copied!' : 'Copy Estimate'}
         </Button>
+
+        <Button
+          variant="secondary"
+          onClick={handleCopyLink}
+          className="gap-2"
+          data-testid="button-copy-link"
+        >
+          {urlCopied ? <Check className="h-4 w-4 text-green-400" /> : <Link className="h-4 w-4" />}
+          {urlCopied ? 'Link Copied!' : 'Copy Link'}
+        </Button>
+
         <Button
           variant="secondary"
           onClick={handleShare}
@@ -189,6 +218,11 @@ export function Results({ results, inputs }: ResultsProps) {
           Share
         </Button>
       </div>
+
+      {/* Shareable URL hint */}
+      <p className="text-xs text-muted-foreground/50 font-mono break-all" data-testid="text-share-url">
+        {buildShareUrl(inputs)}
+      </p>
     </div>
   );
 }

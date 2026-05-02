@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -17,13 +17,26 @@ import { Footer } from "@/components/Footer";
 
 import { defaultInputs, calculateCosts, CalculatorInputs } from "@/lib/calculations";
 import { presets, Preset } from "@/lib/presets";
+import { decodeInputsFromSearch, encodeInputsToSearch } from "@/lib/url-state";
 
 const queryClient = new QueryClient();
 
 function Home() {
-  const [inputs, setInputs] = useState<CalculatorInputs>(defaultInputs);
+  const [inputs, setInputs] = useState<CalculatorInputs>(() => {
+    // Initialise from URL on first render
+    return decodeInputsFromSearch(window.location.search);
+  });
   const [activePresetId, setActivePresetId] = useState<string | undefined>();
   const calculatorRef = useRef<HTMLDivElement>(null);
+
+  // Keep URL in sync whenever inputs change
+  useEffect(() => {
+    const search = encodeInputsToSearch(inputs);
+    const newUrl = search
+      ? `${window.location.pathname}?${search}`
+      : window.location.pathname;
+    window.history.replaceState(null, '', newUrl);
+  }, [inputs]);
 
   const results = calculateCosts(inputs);
 
