@@ -26,6 +26,108 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Structured Data: SoftwareApplication -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "AgentCost.io",
+      "url": "https://agentcost.io",
+      "description": "Free AI agent cost calculator. Estimate monthly LLM token, tool call, memory, and workflow costs for AI agents built with OpenAI, Claude, Gemini, LangChain, CrewAI, AutoGen, n8n, and Zapier.",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Web",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "Real-time AI agent cost estimation",
+        "LLM token cost calculator",
+        "Model comparison across GPT-4o, Claude, Gemini",
+        "Tool call and API cost estimation",
+        "Vector memory cost estimation",
+        "Workflow automation cost estimation",
+        "Shareable cost estimate URLs",
+        "Optimization suggestions"
+      ],
+      "screenshot": "https://agentcost.io/screenshot.png",
+      "softwareVersion": "1.0",
+      "creator": {
+        "@type": "Organization",
+        "name": "AgentCost.io",
+        "url": "https://agentcost.io",
+        "email": "hello@agentcost.io"
+      }
+    }
+    </script>
+
+    <!-- Structured Data: WebSite (enables Google Sitelinks search) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "AgentCost.io",
+      "url": "https://agentcost.io",
+      "description": "Free AI agent cost calculator for developers",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "https://agentcost.io/?q={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    }
+    </script>
+
+    <!-- Structured Data: FAQPage (rich results in search) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How much does an AI agent cost per month?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The monthly cost of an AI agent depends on your number of users, runs per day, steps per run, token counts, and the LLM model you use. A typical agent running 100 users at 3 runs/day with GPT-4o mini costs roughly $50–$100/month. Use AgentCost.io to calculate your exact estimate."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I estimate OpenAI API costs for an AI agent?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "To estimate OpenAI API costs for an AI agent, multiply your monthly runs by the tokens used per run (steps × tokens per step), then apply the model's per-million-token price. AgentCost.io automates this calculation and supports GPT-4o, GPT-4o mini, and other models."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which LLM is cheapest for running AI agents?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "For most agent workloads, GPT-4o mini and Gemini 1.5 Flash are the most cost-effective options, often 10–50x cheaper than flagship models like GPT-4o or Claude 3.5 Sonnet for the same usage. AgentCost.io shows a side-by-side comparison of all major models with your exact inputs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What costs should I include when budgeting an AI agent?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "When budgeting an AI agent you should include: LLM input token costs, LLM output token costs, external tool and API call costs, vector memory or embedding costs, and workflow automation costs (e.g. n8n, Zapier). AgentCost.io estimates all of these in one place."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is AgentCost.io free to use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. AgentCost.io is completely free, requires no signup, and runs entirely in your browser. No data is sent to any server."
+          }
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>
