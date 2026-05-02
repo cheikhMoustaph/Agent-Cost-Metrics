@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "gyg-EiiCJ0UxOMtmdHbSe"
+uri = "file://artifacts/agentcost/LAUNCH.md"
+type = "text"
+title = "AgentCost.io — Launch Kit"
