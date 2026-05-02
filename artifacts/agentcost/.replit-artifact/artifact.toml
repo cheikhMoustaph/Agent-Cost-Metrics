@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AgentCost.io"
+version = "1.0.0"
+id = "artifacts/agentcost"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20794
+
+[services.development]
+run = "pnpm --filter @workspace/agentcost run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/agentcost", "run", "build" ]
+publicDir = "artifacts/agentcost/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20794"
+BASE_PATH = "/"

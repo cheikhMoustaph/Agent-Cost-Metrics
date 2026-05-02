@@ -1,0 +1,183 @@
+You are an expert full-stack product engineer.
+
+Build a complete English-first MVP web app called:
+
+AgentCost.io — Free AI Agent Cost Calculator
+
+Goal:
+Create a clean, modern, fast web app that helps developers estimate the monthly cost of running AI agents before deployment.
+
+The app must be production-looking, simple, and ready to publish on Replit/Vercel.
+
+Core idea:
+Users enter expected AI agent usage:
+- number of users
+- agent runs per user per day
+- steps per run
+- average input tokens per step
+- average output tokens per step
+- selected LLM model
+- optional tool/API cost per run
+- optional vector memory cost per month
+- optional workflow automation cost per run
+
+The app calculates:
+- cost per agent run
+- daily cost
+- monthly cost
+- yearly cost
+- cost per user/month
+- total input token cost
+- total output token cost
+- tool/API cost
+- memory/workflow cost
+- estimated savings suggestions
+
+Tech requirements:
+Use:
+- Next.js
+- TypeScript
+- Tailwind CSS
+- shadcn/ui if available
+- No database for MVP
+- No authentication
+- No external paid APIs
+- All calculations client-side
+- Clean component structure
+- Mobile responsive
+- Dark mode style preferred
+
+Design:
+The design should feel like a polished developer tool, similar to modern SaaS tools.
+Use:
+- dark background
+- gradient hero section
+- cards
+- clean typography
+- pricing result cards
+- model comparison table
+- copy/share buttons
+- professional landing page layout
+
+Pages:
+Create one main page with these sections:
+
+1. Hero
+Headline:
+"Calculate how much your AI agent will cost before it burns your budget."
+
+Subheadline:
+"Estimate monthly LLM, tool call, memory, and workflow costs for AI agents built with OpenAI, Claude, Gemini, LangChain, CrewAI, AutoGen, n8n, and Zapier."
+
+CTA button:
+"Calculate Agent Cost"
+
+Secondary button:
+"View Example"
+
+2. Calculator Section
+Inputs:
+- Number of users
+- Agent runs per user per day
+- Steps per run
+- Average input tokens per step
+- Average output tokens per step
+- Model selector
+- Tool/API cost per run
+- Vector memory cost per month
+- Workflow automation cost per run
+
+Default values:
+users: 100
+runsPerUserPerDay: 3
+stepsPerRun: 5
+inputTokensPerStep: 1200
+outputTokensPerStep: 500
+model: GPT-4o mini
+toolCostPerRun: 0.002
+memoryCostPerMonth: 5
+workflowCostPerRun: 0.001
+
+Models:
+Create a local pricing file with these models and approximate prices per 1M tokens:
+
+- GPT-4o mini
+  input: 0.15
+  output: 0.60
+
+- GPT-4o
+  input: 2.50
+  output: 10.00
+
+- Claude 3.5 Sonnet
+  input: 3.00
+  output: 15.00
+
+- Claude 3 Haiku
+  input: 0.25
+  output: 1.25
+
+- Gemini 1.5 Flash
+  input: 0.075
+  output: 0.30
+
+- Gemini 1.5 Pro
+  input: 1.25
+  output: 5.00
+
+Important:
+Display a small disclaimer:
+"Pricing is approximate and should be verified with each provider before production use."
+
+3. Results Section
+Show result cards:
+- Monthly cost
+- Daily cost
+- Cost per run
+- Cost per user/month
+- Yearly cost
+
+Show detailed breakdown:
+- Input token cost
+- Output token cost
+- Tool/API cost
+- Workflow cost
+- Memory cost
+
+4. Optimization Suggestions
+Generate simple rule-based suggestions:
+- If output token cost is high, suggest reducing output length or using summarization.
+- If input token cost is high, suggest context trimming, caching, or retrieval filtering.
+- If monthly cost exceeds $500, suggest budget alerts and model routing.
+- If premium model is selected, suggest comparing with a cheaper model.
+- If steps per run exceed 8, suggest reducing agent loops or adding stop conditions.
+
+5. Model Comparison
+Show table comparing estimated monthly cost across all models using the same usage inputs.
+Columns:
+- Model
+- Input price
+- Output price
+- Estimated monthly cost
+- Difference vs selected model
+
+Highlight cheapest model and selected model.
+
+6. Example Presets
+Add buttons:
+- Customer Support Agent
+- Research Agent
+- Sales Agent
+- Coding Agent
+- Internal Workflow Agent
+
+When clicked, each preset changes the calculator values.
+
+Preset values:
+
+Customer Support Agent:
+users: 1000
+runsPerUserPerDay: 2
+stepsPerRun: 4
+inputTokensPerStep: 900
+outputTokensPerStep: 350

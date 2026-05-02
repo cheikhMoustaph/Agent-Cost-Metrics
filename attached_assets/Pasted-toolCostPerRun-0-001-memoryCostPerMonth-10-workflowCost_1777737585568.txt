@@ -1,0 +1,149 @@
+toolCostPerRun: 0.001
+memoryCostPerMonth: 10
+workflowCostPerRun: 0.001
+
+Research Agent:
+users: 100
+runsPerUserPerDay: 5
+stepsPerRun: 8
+inputTokensPerStep: 2500
+outputTokensPerStep: 1200
+toolCostPerRun: 0.005
+memoryCostPerMonth: 15
+workflowCostPerRun: 0.002
+
+Sales Agent:
+users: 300
+runsPerUserPerDay: 4
+stepsPerRun: 6
+inputTokensPerStep: 1500
+outputTokensPerStep: 600
+toolCostPerRun: 0.003
+memoryCostPerMonth: 12
+workflowCostPerRun: 0.002
+
+Coding Agent:
+users: 50
+runsPerUserPerDay: 8
+stepsPerRun: 10
+inputTokensPerStep: 4000
+outputTokensPerStep: 2000
+toolCostPerRun: 0.004
+memoryCostPerMonth: 20
+workflowCostPerRun: 0.002
+
+Internal Workflow Agent:
+users: 200
+runsPerUserPerDay: 6
+stepsPerRun: 5
+inputTokensPerStep: 1000
+outputTokensPerStep: 400
+toolCostPerRun: 0.002
+memoryCostPerMonth: 8
+workflowCostPerRun: 0.001
+
+7. Lead Capture Section
+Add a section near the bottom:
+
+Headline:
+"Want live cost monitoring for your AI agents?"
+
+Subheadline:
+"Join the waitlist for AgentCost Monitor: usage tracking, budget alerts, per-agent cost breakdowns, and anomaly detection."
+
+Email input + button:
+"Join Waitlist"
+
+Since there is no backend, store emails in localStorage and show success message:
+"You're on the waitlist."
+
+Also add a mailto fallback button:
+"Contact for early access"
+
+Email:
+hello@agentcost.io
+
+8. Footer
+Include:
+- AgentCost.io
+- Free AI agent cost calculator
+- Built for developers shipping LLM agents
+- Disclaimer about approximate prices
+
+Functional requirements:
+- Calculations update instantly when inputs change.
+- Currency formatting must be clean.
+- Inputs should validate minimum values.
+- The app should not crash if input is empty.
+- Use reusable functions for cost calculation.
+- Add a copy button to copy the estimate summary.
+- Add a share button that copies a simple text summary:
+"I estimated my AI agent will cost $X/month using AgentCost.io"
+
+Calculation logic:
+dailyRuns = users * runsPerUserPerDay
+monthlyRuns = dailyRuns * 30
+yearlyRuns = dailyRuns * 365
+
+tokensPerRunInput = stepsPerRun * inputTokensPerStep
+tokensPerRunOutput = stepsPerRun * outputTokensPerStep
+
+monthlyInputTokens = monthlyRuns * tokensPerRunInput
+monthlyOutputTokens = monthlyRuns * tokensPerRunOutput
+
+inputCost = monthlyInputTokens / 1_000_000 * selectedModel.inputPrice
+outputCost = monthlyOutputTokens / 1_000_000 * selectedModel.outputPrice
+toolCost = monthlyRuns * toolCostPerRun
+workflowCost = monthlyRuns * workflowCostPerRun
+memoryCost = memoryCostPerMonth
+
+monthlyCost = inputCost + outputCost + toolCost + workflowCost + memoryCost
+dailyCost = monthlyCost / 30
+yearlyCost = dailyCost * 365
+costPerRun = monthlyCost / monthlyRuns
+costPerUserPerMonth = monthlyCost / users
+
+Important:
+Handle division by zero safely.
+
+SEO:
+Add metadata:
+title:
+"AgentCost.io — Free AI Agent Cost Calculator"
+
+description:
+"Estimate monthly LLM, tool call, memory, and workflow costs for AI agents built with OpenAI, Claude, Gemini, LangChain, CrewAI, AutoGen, n8n, and Zapier."
+
+keywords:
+AI agent cost calculator, LLM cost calculator, OpenAI cost estimator, Claude cost calculator, Gemini cost calculator, LangChain cost, CrewAI cost, n8n AI cost, AI agent pricing
+
+Deliverables:
+- Fully working app
+- Clean UI
+- Responsive layout
+- No placeholder broken buttons
+- Clear code organization
+- Include README.md with:
+  - project description
+  - features
+  - how to run
+  - calculation logic
+  - disclaimer
+  - future roadmap
+
+README title:
+# AgentCost.io — Free AI Agent Cost Calculator
+
+README description:
+A free open-source calculator for estimating monthly AI agent costs across LLM tokens, tool calls, memory, and workflow automation.
+
+Future roadmap:
+- Live OpenAI usage import
+- Claude and Gemini billing import
+- Per-agent monitoring
+- Budget alerts
+- Cost anomaly detection
+- Team dashboards
+- API access
+
+Build the app now.
