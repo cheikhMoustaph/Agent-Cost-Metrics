@@ -190,9 +190,9 @@ describe('Module A — AI Model Cost Calculator', () => {
       fixedMonthlyCost: 0,
     });
 
-    expect(res.appliedRates.isLongContextApplied).toBe(true);
-    expect(res.appliedRates.inputPrice).toBeCloseTo(0.5, 6);
-    expect(res.appliedRates.outputPrice).toBeCloseTo(2.5, 6);
+    expect(res.appliedRates?.isLongContextApplied).toBe(true);
+    expect(res.appliedRates?.inputPrice).toBeCloseTo(0.5, 6);
+    expect(res.appliedRates?.outputPrice).toBeCloseTo(2.5, 6);
     // 100 * (0.12M * $0.5 + 0.001M * $2.5) = 100 * (0.06 + 0.0025) = $6.25
     expect(res.monthlyTotalCost).toBeCloseTo(6.25, 6);
   });
@@ -215,7 +215,7 @@ describe('Module A — AI Model Cost Calculator', () => {
       offPeakTrafficPercent: 0,
       fixedMonthlyCost: 0,
     });
-    expect(shortBatch.appliedRates.isLongContextApplied).toBe(false);
+    expect(shortBatch.appliedRates?.isLongContextApplied).toBe(false);
     expect(shortBatch.monthlyTotalCost).toBeCloseTo(0.6, 6);
     expect(shortBatch.estimatedMonthlySavingsVsStandard).toBeCloseTo(0.6, 6);
 
@@ -236,7 +236,7 @@ describe('Module A — AI Model Cost Calculator', () => {
       offPeakTrafficPercent: 0,
       fixedMonthlyCost: 0,
     });
-    expect(batchRes.appliedRates.isLongContextApplied).toBe(true);
+    expect(batchRes.appliedRates?.isLongContextApplied).toBe(true);
     expect(batchRes.monthlyTotalCost).toBeCloseTo(9.5, 6);
     expect(batchRes.estimatedMonthlySavingsVsStandard).toBeCloseTo(9.5, 6);
 

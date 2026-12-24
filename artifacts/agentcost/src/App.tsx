@@ -6,8 +6,10 @@ import {
   Database,
   FileDown,
   GitCompare,
+  Layers,
   RotateCcw,
   Server,
+  Sparkles,
   TrendingUp,
   Workflow,
   PieChart,
@@ -17,9 +19,12 @@ import { Navbar } from '@/components/layout/Navbar';
 import { LandingHero } from '@/components/LandingHero';
 import { DemoScenariosBar } from '@/components/DemoScenariosBar';
 import { Footer } from '@/components/Footer';
+import { CommercialCta } from '@/components/shared/CommercialCta';
 import { ModelCalculatorModule } from '@/components/modules/ModelCalculatorModule';
 import { ModelComparisonModule } from '@/components/modules/ModelComparisonModule';
+import { OptimizerModule } from '@/components/modules/OptimizerModule';
 import { AgentCalculatorModule } from '@/components/modules/AgentCalculatorModule';
+import { RagCalculatorModule } from '@/components/modules/RagCalculatorModule';
 import { WorkflowCalculatorModule } from '@/components/modules/WorkflowCalculatorModule';
 import { InfraCalculatorModule } from '@/components/modules/InfraCalculatorModule';
 import { SaasEconomicsModule } from '@/components/modules/SaasEconomicsModule';
@@ -29,7 +34,7 @@ import { ReportsExportModule } from '@/components/modules/ReportsExportModule';
 import { PricingRegistryModule } from '@/components/modules/PricingRegistryModule';
 
 function PlatformShell() {
-  const { t, activeModule, setActiveModule, activeScenarioName, resetAllDefaults } = useWorkspace();
+  const { t, locale, activeModule, setActiveModule, activeScenarioName, resetAllDefaults } = useWorkspace();
   const workspaceRef = useRef<HTMLDivElement>(null);
 
   const jumpToWorkspace = () => {
@@ -43,7 +48,9 @@ function PlatformShell() {
   const tabs: Array<{ id: ModuleId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'model', label: t.modules.model, icon: Calculator },
     { id: 'compare', label: t.modules.compare, icon: GitCompare },
+    { id: 'optimizer', label: locale === 'ar' ? 'مستشار النموذج' : locale === 'fr' ? 'Optimiseur IA' : 'Optimizer', icon: Sparkles },
     { id: 'agent', label: t.modules.agent, icon: Bot },
+    { id: 'rag', label: locale === 'ar' ? 'تكلفة RAG' : 'RAG Cost', icon: Layers },
     { id: 'workflow', label: t.modules.workflow, icon: Workflow },
     { id: 'infra', label: t.modules.infra, icon: Server },
     { id: 'saas', label: t.modules.saas, icon: PieChart },
@@ -59,8 +66,12 @@ function PlatformShell() {
         return <ModelCalculatorModule />;
       case 'compare':
         return <ModelComparisonModule />;
+      case 'optimizer':
+        return <OptimizerModule />;
       case 'agent':
         return <AgentCalculatorModule />;
+      case 'rag':
+        return <RagCalculatorModule />;
       case 'workflow':
         return <WorkflowCalculatorModule />;
       case 'infra':
@@ -143,6 +154,9 @@ function PlatformShell() {
 
           {/* Active Module Panel */}
           {renderModule()}
+
+          {/* Contextual Commercial CTA (zero private data in URL) */}
+          <CommercialCta />
         </div>
       </main>
 

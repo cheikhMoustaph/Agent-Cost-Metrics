@@ -51,11 +51,13 @@ export function ReportsExportModule() {
   const agencyRes = calculateAgencyPricing(agencyInputs);
   const budgetRes = calculateBudgetPlan(budgetInputs);
 
-  const money = (usd: number) =>
-    formatMoney(usd, currency, { locale: t.intlLocale, customRate: customFxRate });
+  const money = (usd: number | null) =>
+    usd === null
+      ? 'Quote Required'
+      : formatMoney(usd, currency, { locale: t.intlLocale, customRate: customFxRate });
 
   const combinedMonthlyUsd =
-    modelRes.monthlyTotalCost +
+    (modelRes.monthlyTotalCost ?? 0) +
     workflowRes.monthlyTotalCost +
     infraRes.monthlyTotal;
 
@@ -77,9 +79,9 @@ export function ReportsExportModule() {
       'All values are estimates — NOT actual provider invoices.',
     ],
     rows: [
-      { section: 'Model Cost (A)', metric: 'Monthly Total', value: exportAmount(modelRes.monthlyTotalCost, currency, customFxRate), unit: currency, notes: modelRes.model.name },
-      { section: 'Model Cost (A)', metric: 'Annual Total', value: exportAmount(modelRes.yearlyCost, currency, customFxRate), unit: currency },
-      { section: 'Model Cost (A)', metric: 'Cost per Request', value: exportAmount(modelRes.costPerRequestTotal, currency, customFxRate), unit: currency },
+      { section: 'Model Cost (A)', metric: 'Monthly Total', value: modelRes.monthlyTotalCost !== null ? exportAmount(modelRes.monthlyTotalCost, currency, customFxRate) : 'Quote Required', unit: currency, notes: modelRes.model.name },
+      { section: 'Model Cost (A)', metric: 'Annual Total', value: modelRes.yearlyCost !== null ? exportAmount(modelRes.yearlyCost, currency, customFxRate) : 'Quote Required', unit: currency },
+      { section: 'Model Cost (A)', metric: 'Cost per Request', value: modelRes.costPerRequestTotal !== null ? exportAmount(modelRes.costPerRequestTotal, currency, customFxRate) : 'Quote Required', unit: currency },
       { section: 'AI Agent (C)', metric: 'Monthly Total', value: exportAmount(agentRes.monthlyTotalCost, currency, customFxRate), unit: currency, notes: `${agentInputs.agentCount} agents` },
       { section: 'AI Agent (C)', metric: 'Cost per Task', value: exportAmount(agentRes.costPerTask, currency, customFxRate), unit: currency },
       { section: 'AI Agent (C)', metric: 'Human Review Labor / Mo', value: exportAmount(agentRes.monthlyHumanReviewCost, currency, customFxRate), unit: currency },
@@ -190,14 +192,23 @@ export function ReportsExportModule() {
         {/* Printable Executive Summary */}
         <div className="mt-6 rounded-xl border border-border bg-background p-5 print-break-inside-avoid">
           <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-border">
-            <div>
-              <h4 className="font-display text-base font-bold text-foreground">
-                CM. Agent Cost Calculator — Executive Summary
-              </h4>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Scenario: {activeScenarioName} · Currency: {currency} · Registry Verified:{' '}
-                {PRICING_REGISTRY_DATE}
-              </p>
+            <div className="flex items-center gap-3">
+              <img
+                src="/logo-cm.png?v=2.2"
+                alt="CM. Agent Cost Calculator"
+                width={36}
+                height={36}
+                className="h-9 w-9 object-contain shrink-0"
+              />
+              <div>
+                <h4 className="font-display text-base font-bold text-foreground">
+                  CM. Agent Cost Calculator — Executive Summary
+                </h4>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Scenario: {activeScenarioName} · Currency: {currency} · Registry Verified:{' '}
+                  {PRICING_REGISTRY_DATE}
+                </p>
+              </div>
             </div>
             <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
               Estimates ≠ Invoices

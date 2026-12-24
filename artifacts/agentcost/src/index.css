@@ -33,11 +33,12 @@
 
   --color-cm-navy: #121929;
   --color-cm-dark: #09090B;
-  --color-cm-paper: #FAFBF8;
+  --color-cm-paper: #FAFBF9;
   --color-cm-blue: #155DFB;
-  --color-cm-indigo: #6160FF;
+  --color-cm-indigo: #6366F1;
   --color-cm-violet: #8B5CF6;
   --color-cm-green: #10B981;
+  --color-cm-cyan: #06B6D4;
 
   --font-sans: var(--cm-font-sans);
   --font-display: var(--cm-font-display);
@@ -50,8 +51,8 @@
 }
 
 :root {
-  /* Light mode — CM. #FAFBF8 canvas */
-  --cm-bg: #FAFBF8;
+  /* Light mode — CM. #FAFBF9 canvas */
+  --cm-bg: #FAFBF9;
   --cm-fg: #09090B;
   --cm-card: #FFFFFF;
   --cm-border: #E4E6E1;

@@ -1,0 +1,21 @@
+{
+  "name": "CM. Agent Cost Calculator",
+  "short_name": "CM. Agent Cost",
+  "description": "AI Cost Intelligence & FinOps Platform — by CM. Cheikh Moustaph",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAFBF9",
+  "theme_color": "#121929",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png?v=2.2",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png?v=2.2",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

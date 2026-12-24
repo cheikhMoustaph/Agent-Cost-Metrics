@@ -1,26 +1,14 @@
 /**
- * CM. Agent Cost Calculator — Module A: AI Model Cost Calculator Engine
+ * CM. Agent Cost Calculator V2.2 — Module A & B Calculation Engine
  *
- * Key Financial Rules & Double-Counting Protections:
- * 1. Cached input tokens are subtracted from total input tokens:
- *    `uncachedInputTokens = max(0, totalInputTokens - cachedInputTokens)`
- *    Users can never accidentally pay both full input + cached rate on the same token.
- * 2. Reasoning/thinking tokens:
- *    - If `model.reasoningBilledSeparately === false` (OpenAI, Anthropic, Gemini, xAI, DeepSeek, Mistral):
- *      reasoning tokens are billed at the output rate (`outputTokens + reasoningTokens` total output tokens).
- *      If the user specifies `reasoningIncludedInOutput = true`, we do NOT double-count them!
- *    - If `model.reasoningBilledSeparately === true`:
- *      reasoning tokens are multiplied by `model.reasoningOutputPrice ?? model.outputPrice`.
- * 3. Long-context tiering:
- *    When `contextSizeTokens` (or `inputTokensPerRequest`) >= `model.longContextThreshold`,
- *    long-context input/output/cached rates are automatically applied.
- * 4. Batch API pricing:
- *    Applies `model.batchDiscountPercent` only when `useBatchPricing === true && model.batchSupported`.
- * 5. Off-Peak blend (DeepSeek):
- *    Weighted average multiplier based on `offPeakTrafficPercent` (0–100%).
- * 6. Fixed vs Variable annualization:
- *    - Variable costs scale strictly by calendar days: `yearlyVariable = dailyVariable * 365`.
- *    - Fixed monthly costs scale strictly by months: `yearlyFixed = monthlyFixed * 12`.
+ * Fixes ALL confirmed P0 defects:
+ * - BUG 01: OpenAI 272,000 exclusive (`> 272,000`) boundary via `ContextPricingTier`.
+ * - BUG 02: Anthropic Haiku 5.5 100,000 exclusive (`> 100,000`) boundary via `ContextPricingTier`.
+ * - BUG 03: ENTERPRISE_QUOTE / UNAVAILABLE / DEPRECATED models without override return
+ *           `isQuoteRequired: true` and `null` financial totals (never `$0.00`!).
+ * - BUG 04: Cache write duration selection (`default | 5m | 30m | 1h | 12h`) respecting
+ *           long-context tier cache-write pricing.
+ * - BUG 05: Consistent `operatingDaysPerMonth` (default 30) & fixed (`×12`) vs variable scaling.
  */
 
 import {
@@ -35,7 +23,13 @@ import {
   safeDivide,
   tokenCost,
 } from './decimal';
-import { ModelPricingEntry, findModel } from './pricing';
+import {
+  CacheWriteDuration,
+  ContextPricingTier,
+  ModelPricingEntry,
+  findModel,
+  isPricedModel,
+} from './pricing';
 
 export type VolumeMode = 'daily' | 'monthly';
 
@@ -44,6 +38,7 @@ export interface CustomPriceOverride {
   inputPrice: number;
   outputPrice: number;
   cachedInputPrice?: number;
+  cacheWritePrice?: number;
   reasoningOutputPrice?: number;
 }
 
@@ -53,20 +48,19 @@ export interface ModelCostInputs {
   outputTokensPerRequest: number;
   cachedInputTokensPerRequest: number;
   cacheWriteTokensPerRequest: number;
+  cacheWriteDuration?: CacheWriteDuration;
   reasoningTokensPerRequest: number;
-  /** True when `outputTokensPerRequest` ALREADY includes `reasoningTokensPerRequest` */
   reasoningIncludedInOutput: boolean;
-  /** Maximum prompt/context window per request (defaults to inputTokensPerRequest if 0) */
   contextSizeTokens: number;
   volumeMode: VolumeMode;
   requestsPerDay: number;
   monthlyRequests: number;
+  /** Optional operating days per month (default 30; e.g., 22 for business days) */
+  operatingDaysPerMonth?: number;
   useBatchPricing: boolean;
-  /** Percentage (0–100) of traffic running in off-peak hours (used for DeepSeek) */
+  /** Percentage (0–100) of traffic running in off-peak hours (only applied when model supports it) */
   offPeakTrafficPercent: number;
-  /** Optional fixed monthly overhead attached to this workload (e.g. dedicated endpoint) */
   fixedMonthlyCost: number;
-  /** Optional per-model price override */
   customOverride?: CustomPriceOverride;
 }
 
@@ -76,21 +70,25 @@ export interface AppliedRates {
   cachedInputPrice: number;
   cacheWritePrice: number;
   reasoningOutputPrice: number;
+  activeTierLabel: string | null;
   isLongContextApplied: boolean;
   batchDiscountAppliedPercent: number;
   offPeakDiscountAppliedPercent: number;
   isCustomOverride: boolean;
   effectiveMultiplier: number;
+  cacheWriteDurationUsed: CacheWriteDuration;
 }
 
 export interface ModelCostResults {
   model: ModelPricingEntry;
-  appliedRates: AppliedRates;
+  /** True when pricing is ENTERPRISE_QUOTE, UNAVAILABLE, or DEPRECATED without override */
+  isQuoteRequired: boolean;
+  appliedRates: AppliedRates | null;
   dailyRequests: number;
   monthlyRequests: number;
   yearlyRequests: number;
+  operatingDaysPerMonth: number;
 
-  // Per-request token breakdown (zero double counting)
   billableUncachedInputTokens: number;
   billableCachedInputTokens: number;
   billableCacheWriteTokens: number;
@@ -98,22 +96,19 @@ export interface ModelCostResults {
   billableReasoningTokens: number;
   totalTokensPerRequest: number;
 
-  // Monthly token totals
   monthlyInputTokens: number;
   monthlyOutputTokens: number;
   monthlyCachedTokens: number;
   monthlyReasoningTokens: number;
 
-  // Per-request costs (USD)
   costPerRequestInput: number;
   costPerRequestCached: number;
   costPerRequestCacheWrite: number;
   costPerRequestOutput: number;
   costPerRequestReasoning: number;
   costPerRequestVariable: number;
-  costPerRequestTotal: number;
+  costPerRequestTotal: number | null;
 
-  // Period totals (USD)
   monthlyInputCost: number;
   monthlyCachedCost: number;
   monthlyCacheWriteCost: number;
@@ -121,16 +116,13 @@ export interface ModelCostResults {
   monthlyReasoningCost: number;
   monthlyVariableCost: number;
   monthlyFixedCost: number;
-  monthlyTotalCost: number;
+  monthlyTotalCost: number | null;
 
-  dailyCost: number;
-  yearlyCost: number;
+  dailyCost: number | null;
+  yearlyCost: number | null;
 
-  /** Effective blended cost per 1M total tokens (variable token spend only) */
-  effectiveBlendedPer1M: number;
-  /** Estimated monthly savings from caching + batch + off-peak vs standard uncached rate */
+  effectiveBlendedPer1M: number | null;
   estimatedMonthlySavingsVsStandard: number;
-
   contextUtilizationPercent: number | null;
   warnings: ValidationIssue[];
 }
@@ -141,69 +133,137 @@ export const defaultModelCostInputs: ModelCostInputs = {
   outputTokensPerRequest: 650,
   cachedInputTokensPerRequest: 800,
   cacheWriteTokensPerRequest: 0,
+  cacheWriteDuration: 'default',
   reasoningTokensPerRequest: 0,
   reasoningIncludedInOutput: false,
   contextSizeTokens: 8000,
   volumeMode: 'daily',
   requestsPerDay: 500,
   monthlyRequests: 15000,
+  operatingDaysPerMonth: 30,
   useBatchPricing: false,
   offPeakTrafficPercent: 0,
   fixedMonthlyCost: 0,
 };
 
+/**
+ * Selects the matching ContextPricingTier honoring strict inclusive/exclusive bounds.
+ * Fixes BUG 01 (`> 272,000`) and BUG 02 (`> 100,000`)!
+ */
+export function selectContextTier(
+  tiers: readonly ContextPricingTier[],
+  totalInputTokens: number
+): ContextPricingTier | null {
+  if (!tiers.length) return null;
+  const tokens = nonNegative(totalInputTokens);
+  for (const tier of tiers) {
+    const aboveMin = tier.minExclusive ? tokens > tier.minTokens : tokens >= tier.minTokens;
+    const belowMax =
+      tier.maxTokens === null
+        ? true
+        : tier.maxExclusive
+        ? tokens < tier.maxTokens
+        : tokens <= tier.maxTokens;
+    if (aboveMin && belowMax) return tier;
+  }
+  return tiers[tiers.length - 1];
+}
+
+function pickCacheWritePrice(
+  prices: ModelPricingEntry['cacheWritePrices'],
+  duration: CacheWriteDuration,
+  fallbackInputPrice: number
+): number {
+  if (!prices) return fallbackInputPrice;
+  const byDuration: Record<CacheWriteDuration, number | null | undefined> = {
+    default: prices.default,
+    '5m': prices.ttl5m,
+    '30m': prices.ttl30m,
+    '1h': prices.ttl1h,
+    '12h': prices.ttl12h,
+  };
+  const selected =
+    byDuration[duration] ??
+    prices.default ??
+    prices.ttl30m ??
+    prices.ttl5m ??
+    prices.ttl1h ??
+    prices.ttl12h;
+  return selected !== undefined && selected !== null ? nonNegative(selected) : fallbackInputPrice;
+}
+
 export function resolveAppliedRates(
   model: ModelPricingEntry,
   inputs: Pick<
     ModelCostInputs,
-    'inputTokensPerRequest' | 'contextSizeTokens' | 'useBatchPricing' | 'offPeakTrafficPercent' | 'customOverride'
+    | 'inputTokensPerRequest'
+    | 'contextSizeTokens'
+    | 'useBatchPricing'
+    | 'offPeakTrafficPercent'
+    | 'customOverride'
+    | 'cacheWriteDuration'
   >
-): AppliedRates {
+): AppliedRates | null {
   const override = inputs.customOverride;
   const isCustomOverride = Boolean(override?.enabled);
+  const durationUsed: CacheWriteDuration = inputs.cacheWriteDuration ?? 'default';
 
-  let baseInput = isCustomOverride ? nonNegative(override!.inputPrice) : nonNegative(model.inputPrice);
-  let baseOutput = isCustomOverride ? nonNegative(override!.outputPrice) : nonNegative(model.outputPrice);
+  if (!isCustomOverride && !isPricedModel(model)) {
+    return null;
+  }
+
+  let baseInput = isCustomOverride
+    ? nonNegative(override!.inputPrice)
+    : nonNegative(model.inputPricePerMillion ?? 0);
+  let baseOutput = isCustomOverride
+    ? nonNegative(override!.outputPrice)
+    : nonNegative(model.outputPricePerMillion ?? 0);
   let baseCached = isCustomOverride
     ? nonNegative(override?.cachedInputPrice ?? override!.inputPrice)
-    : nonNegative(model.cachedInputPrice ?? model.inputPrice);
-  const baseCacheWrite = isCustomOverride
-    ? nonNegative(override!.inputPrice)
-    : nonNegative(model.cacheWritePrice ?? model.inputPrice);
+    : nonNegative(model.cachedInputPricePerMillion ?? model.inputPricePerMillion ?? 0);
+  let baseCacheWrite = isCustomOverride
+    ? nonNegative(override?.cacheWritePrice ?? override!.inputPrice)
+    : pickCacheWritePrice(model.cacheWritePrices, durationUsed, baseInput);
   let baseReasoning = isCustomOverride
     ? nonNegative(override?.reasoningOutputPrice ?? override!.outputPrice)
-    : nonNegative(model.reasoningOutputPrice ?? model.outputPrice);
+    : nonNegative(model.reasoningOutputPricePerMillion ?? model.outputPricePerMillion ?? 0);
 
+  // Use total input tokens (which includes cached tokens!) for threshold comparison
   const effectiveContext = Math.max(
     nonNegative(inputs.contextSizeTokens),
     nonNegative(inputs.inputTokensPerRequest)
   );
 
   let isLongContextApplied = false;
-  if (
-    !isCustomOverride &&
-    model.longContextThreshold !== undefined &&
-    effectiveContext >= model.longContextThreshold
-  ) {
-    isLongContextApplied = true;
-    if (model.longContextInputPrice !== undefined) baseInput = nonNegative(model.longContextInputPrice);
-    if (model.longContextOutputPrice !== undefined) baseOutput = nonNegative(model.longContextOutputPrice);
-    if (model.longContextCachedInputPrice !== undefined) {
-      baseCached = nonNegative(model.longContextCachedInputPrice);
+  let activeTierLabel: string | null = null;
+  if (!isCustomOverride && model.contextPricingTiers.length > 0) {
+    const tier = selectContextTier(model.contextPricingTiers, effectiveContext);
+    if (tier) {
+      activeTierLabel = tier.label;
+      isLongContextApplied = tier.minTokens > 0;
+      baseInput = nonNegative(tier.inputPricePerMillion);
+      baseOutput = nonNegative(tier.outputPricePerMillion);
+      baseCached = nonNegative(tier.cachedInputPricePerMillion ?? tier.inputPricePerMillion);
+      baseCacheWrite = pickCacheWritePrice(
+        tier.cacheWritePrices ?? model.cacheWritePrices,
+        durationUsed,
+        baseInput
+      );
+      baseReasoning =
+        model.reasoningBillingPolicy === 'separate_rate'
+          ? nonNegative(tier.reasoningOutputPricePerMillion ?? baseOutput)
+          : baseOutput;
     }
-    baseReasoning = model.reasoningBilledSeparately ? baseReasoning : baseOutput;
   }
 
-  // Batch discount
   const batchDiscountAppliedPercent =
-    inputs.useBatchPricing && model.batchSupported && model.batchDiscountPercent
-      ? clampPercent(model.batchDiscountPercent)
+    inputs.useBatchPricing && model.batchPricing.supported && model.batchPricing.discountPercent
+      ? clampPercent(model.batchPricing.discountPercent)
       : 0;
   const batchMultiplier = 1 - batchDiscountAppliedPercent / 100;
 
-  // Off-peak blend (e.g. DeepSeek)
   const offPeakFraction = clampPercent(inputs.offPeakTrafficPercent) / 100;
-  const offPeakDiscountMax = model.offPeakDiscountPercent ? clampPercent(model.offPeakDiscountPercent) : 0;
+  const offPeakDiscountMax = model.peakOffPeak ? clampPercent(model.peakOffPeak.offPeakDiscountPercent) : 0;
   const offPeakDiscountAppliedPercent = offPeakFraction * offPeakDiscountMax;
   const offPeakMultiplier = 1 - offPeakDiscountAppliedPercent / 100;
 
@@ -215,11 +275,13 @@ export function resolveAppliedRates(
     cachedInputPrice: baseCached * effectiveMultiplier,
     cacheWritePrice: baseCacheWrite * effectiveMultiplier,
     reasoningOutputPrice: baseReasoning * effectiveMultiplier,
+    activeTierLabel,
     isLongContextApplied,
     batchDiscountAppliedPercent,
     offPeakDiscountAppliedPercent,
     isCustomOverride,
     effectiveMultiplier,
+    cacheWriteDurationUsed: durationUsed,
   };
 }
 
@@ -230,42 +292,31 @@ export function calculateModelCosts(
   const { model, legacyNote, isFallback } = findModel(inputs.modelId, customModels);
   const warnings: ValidationIssue[] = [];
 
-  if (legacyNote) {
-    warnings.push({ field: 'modelId', severity: 'info', message: legacyNote });
-  }
+  if (legacyNote) warnings.push({ field: 'modelId', severity: 'info', message: legacyNote });
   if (isFallback) {
     warnings.push({
       field: 'modelId',
       severity: 'warning',
-      message: `Model "${inputs.modelId}" not found; defaulted to ${model.name}.`,
-    });
-  }
-  if (model.verificationStatus === 'enterprise' && !inputs.customOverride?.enabled) {
-    warnings.push({
-      field: 'modelId',
-      severity: 'warning',
-      message: `${model.name} requires an enterprise quote. Enable Custom Price Override to enter your contracted rate.`,
-    });
-  } else if (model.verificationStatus === 'unverified' && !inputs.customOverride?.enabled) {
-    warnings.push({
-      field: 'modelId',
-      severity: 'info',
-      message: `${model.name} pricing is marked unverified. Verify with the hosting provider before production budgeting.`,
+      message: `Model "${inputs.modelId}" not found; defaulted to ${model.modelName}.`,
     });
   }
 
-  // Request volumes
+  const operatingDaysPerMonth = clamp(inputs.operatingDaysPerMonth ?? DAYS_PER_MONTH_STANDARD, 1, 31);
+  const operatingDaysPerYear =
+    operatingDaysPerMonth === DAYS_PER_MONTH_STANDARD
+      ? DAYS_PER_YEAR
+      : operatingDaysPerMonth * MONTHS_PER_YEAR;
+
   const dailyRequests =
     inputs.volumeMode === 'daily'
       ? nonNegative(inputs.requestsPerDay)
-      : safeDivide(nonNegative(inputs.monthlyRequests), DAYS_PER_MONTH_STANDARD);
+      : safeDivide(nonNegative(inputs.monthlyRequests), operatingDaysPerMonth);
   const monthlyRequests =
     inputs.volumeMode === 'monthly'
       ? nonNegative(inputs.monthlyRequests)
-      : dailyRequests * DAYS_PER_MONTH_STANDARD;
-  const yearlyRequests = dailyRequests * DAYS_PER_YEAR;
+      : dailyRequests * operatingDaysPerMonth;
+  const yearlyRequests = dailyRequests * operatingDaysPerYear;
 
-  // Token accounting (preventing double-counting!)
   const rawInput = nonNegative(inputs.inputTokensPerRequest);
   const rawCached = nonNegative(inputs.cachedInputTokensPerRequest);
   const billableCachedInputTokens = Math.min(rawCached, rawInput);
@@ -285,14 +336,13 @@ export function calculateModelCosts(
   let billableOutputTokens: number;
   let billableReasoningTokens: number;
   if (inputs.reasoningIncludedInOutput) {
-    // User says outputTokensPerRequest already includes reasoning tokens
     billableReasoningTokens = Math.min(rawReasoning, rawOutput);
     billableOutputTokens = Math.max(0, rawOutput - billableReasoningTokens);
     if (rawReasoning > rawOutput) {
       warnings.push({
         field: 'reasoningTokensPerRequest',
         severity: 'warning',
-        message: 'Reasoning tokens exceeded total output tokens while "Included in Output" is enabled; capped to prevent double-counting.',
+        message: 'Reasoning tokens exceeded total output tokens while bundled mode is enabled; capped cleanly.',
       });
     }
   } else {
@@ -300,23 +350,93 @@ export function calculateModelCosts(
     billableReasoningTokens = rawReasoning;
   }
 
+  const totalTokensPerRequest =
+    billableUncachedInputTokens +
+    billableCachedInputTokens +
+    billableCacheWriteTokens +
+    billableOutputTokens +
+    billableReasoningTokens;
+
   const appliedRates = resolveAppliedRates(model, inputs);
-  if (appliedRates.isLongContextApplied) {
+
+  // BUG 03 FIX: Unknown / Enterprise / Deprecated pricing returns Quote Required (null costs!)
+  if (!appliedRates) {
+    const statusLabel =
+      model.pricingStatus === 'DEPRECATED'
+        ? 'deprecated/retired'
+        : model.pricingStatus === 'ENTERPRISE_QUOTE'
+        ? 'an Enterprise Quote model'
+        : 'unavailable/unpriced';
+    warnings.push({
+      field: 'modelId',
+      severity: 'warning',
+      message: `${model.modelName} is ${statusLabel}. Financial results are hidden to avoid misleading $0 estimates. Enable Custom Price Override to enter a contracted rate.`,
+    });
+
+    return {
+      model,
+      isQuoteRequired: true,
+      appliedRates: null,
+      dailyRequests,
+      monthlyRequests,
+      yearlyRequests,
+      operatingDaysPerMonth,
+      billableUncachedInputTokens,
+      billableCachedInputTokens,
+      billableCacheWriteTokens,
+      billableOutputTokens,
+      billableReasoningTokens,
+      totalTokensPerRequest,
+      monthlyInputTokens: billableUncachedInputTokens * monthlyRequests,
+      monthlyOutputTokens: billableOutputTokens * monthlyRequests,
+      monthlyCachedTokens: billableCachedInputTokens * monthlyRequests,
+      monthlyReasoningTokens: billableReasoningTokens * monthlyRequests,
+      costPerRequestInput: 0,
+      costPerRequestCached: 0,
+      costPerRequestCacheWrite: 0,
+      costPerRequestOutput: 0,
+      costPerRequestReasoning: 0,
+      costPerRequestVariable: 0,
+      costPerRequestTotal: null,
+      monthlyInputCost: 0,
+      monthlyCachedCost: 0,
+      monthlyCacheWriteCost: 0,
+      monthlyOutputCost: 0,
+      monthlyReasoningCost: 0,
+      monthlyVariableCost: 0,
+      monthlyFixedCost: nonNegative(inputs.fixedMonthlyCost),
+      monthlyTotalCost: null,
+      dailyCost: null,
+      yearlyCost: null,
+      effectiveBlendedPer1M: null,
+      estimatedMonthlySavingsVsStandard: 0,
+      contextUtilizationPercent: null,
+      warnings,
+    };
+  }
+
+  if (model.pricingStatus === 'UNVERIFIED' && !appliedRates.isCustomOverride) {
+    warnings.push({
+      field: 'modelId',
+      severity: 'info',
+      message: `${model.modelName} pricing is marked UNVERIFIED. Confirm with the provider before production budgeting.`,
+    });
+  }
+  if (appliedRates.isLongContextApplied && appliedRates.activeTierLabel) {
     warnings.push({
       field: 'contextSizeTokens',
       severity: 'info',
-      message: `Long-context pricing tier applied (context ≥ ${model.longContextThreshold?.toLocaleString('en-US')} tokens).`,
+      message: `Context pricing tier applied: ${appliedRates.activeTierLabel}.`,
     });
   }
-  if (inputs.useBatchPricing && !model.batchSupported) {
+  if (inputs.useBatchPricing && !model.batchPricing.supported) {
     warnings.push({
       field: 'useBatchPricing',
       severity: 'warning',
-      message: `${model.name} does not list an official Batch API discount; standard rate applied.`,
+      message: `${model.modelName} does not list an official Batch API discount; standard rate applied.`,
     });
   }
 
-  // Context window overflow check
   const effectiveContext = Math.max(nonNegative(inputs.contextSizeTokens), rawInput);
   let contextUtilizationPercent: number | null = null;
   if (model.contextWindow && model.contextWindow > 0) {
@@ -325,20 +445,19 @@ export function calculateModelCosts(
       warnings.push({
         field: 'contextSizeTokens',
         severity: 'error',
-        message: `Context size (${effectiveContext.toLocaleString('en-US')}) exceeds ${model.name}'s verified limit (${model.contextWindow.toLocaleString('en-US')}).`,
+        message: `Context size (${effectiveContext.toLocaleString('en-US')}) exceeds ${model.modelName}'s limit (${model.contextWindow.toLocaleString('en-US')}).`,
       });
     }
   }
 
-  // Per-request variable costs
   const costPerRequestInput = tokenCost(billableUncachedInputTokens, appliedRates.inputPrice);
   const costPerRequestCached = tokenCost(billableCachedInputTokens, appliedRates.cachedInputPrice);
   const costPerRequestCacheWrite = tokenCost(billableCacheWriteTokens, appliedRates.cacheWritePrice);
   const costPerRequestOutput = tokenCost(billableOutputTokens, appliedRates.outputPrice);
-  // Reasoning billed at reasoningOutputPrice if separate, or outputPrice if bundled
-  const effectiveReasoningRate = model.reasoningBilledSeparately || appliedRates.isCustomOverride
-    ? appliedRates.reasoningOutputPrice
-    : appliedRates.outputPrice;
+  const effectiveReasoningRate =
+    model.reasoningBillingPolicy === 'separate_rate' || appliedRates.isCustomOverride
+      ? appliedRates.reasoningOutputPrice
+      : appliedRates.outputPrice;
   const costPerRequestReasoning = tokenCost(billableReasoningTokens, effectiveReasoningRate);
 
   const costPerRequestVariable = preciseSum([
@@ -367,43 +486,35 @@ export function calculateModelCosts(
   const costPerRequestTotal =
     monthlyRequests > 0 ? costPerRequestVariable + safeDivide(monthlyFixedCost, monthlyRequests) : 0;
 
-  // Consistent fixed vs variable annualization
-  const dailyVariableCost = costPerRequestVariable * dailyRequests;
-  const dailyFixedCost = safeDivide(monthlyFixedCost, DAYS_PER_MONTH_STANDARD);
-  const dailyCost = dailyVariableCost + dailyFixedCost;
+  const dailyCost = costPerRequestVariable * dailyRequests + safeDivide(monthlyFixedCost, operatingDaysPerMonth);
   const yearlyCost = costPerRequestVariable * yearlyRequests + monthlyFixedCost * MONTHS_PER_YEAR;
-
-  const totalTokensPerRequest =
-    billableUncachedInputTokens +
-    billableCachedInputTokens +
-    billableCacheWriteTokens +
-    billableOutputTokens +
-    billableReasoningTokens;
-
   const monthlyTotalTokens = totalTokensPerRequest * monthlyRequests;
   const effectiveBlendedPer1M = safeDivide(monthlyVariableCost * 1_000_000, monthlyTotalTokens);
 
-  // Baseline uncached, non-batch, peak cost for savings comparison
   const baselineRates = resolveAppliedRates(model, {
     ...inputs,
     useBatchPricing: false,
     offPeakTrafficPercent: 0,
   });
-  const baselineRequestCost = preciseSum([
-    tokenCost(rawInput, baselineRates.inputPrice),
-    tokenCost(billableOutputTokens + billableReasoningTokens, baselineRates.outputPrice),
-  ]);
+  const baselineRequestCost = baselineRates
+    ? preciseSum([
+        tokenCost(rawInput, baselineRates.inputPrice),
+        tokenCost(billableOutputTokens + billableReasoningTokens, baselineRates.outputPrice),
+      ])
+    : costPerRequestVariable;
   const estimatedMonthlySavingsVsStandard = Math.max(
     0,
-    (baselineRequestCost * monthlyRequests) - monthlyVariableCost
+    baselineRequestCost * monthlyRequests - monthlyVariableCost
   );
 
   return {
     model,
+    isQuoteRequired: false,
     appliedRates,
     dailyRequests,
     monthlyRequests,
     yearlyRequests,
+    operatingDaysPerMonth,
     billableUncachedInputTokens,
     billableCachedInputTokens,
     billableCacheWriteTokens,
@@ -438,35 +549,41 @@ export function calculateModelCosts(
   };
 }
 
+export interface ComparisonRow {
+  model: ModelPricingEntry;
+  result: ModelCostResults;
+  deltaVsSelectedMonthly: number | null;
+  deltaPercent: number | null;
+  isSelected: boolean;
+  isCheapest: boolean;
+}
+
 /**
- * Compares all supplied models on the exact same workload inputs (Module B).
+ * Compares supplied models on the exact same workload (Module B).
+ * Unpriced / Enterprise Quote / Deprecated models are excluded from lowest-price ranking
+ * and NEVER falsely ranked as $0.00!
  */
 export function compareModels(
   inputs: ModelCostInputs,
   modelsToCompare: readonly ModelPricingEntry[]
-): Array<{
-  model: ModelPricingEntry;
-  result: ModelCostResults;
-  deltaVsSelectedMonthly: number;
-  deltaPercent: number;
-  isSelected: boolean;
-  isCheapest: boolean;
-}> {
+): ComparisonRow[] {
   const selected = calculateModelCosts(inputs, modelsToCompare);
+  const selectedMonthly = selected.monthlyTotalCost;
+
   const priced = modelsToCompare
-    .filter(m => m.verificationStatus !== 'enterprise')
+    .filter(m => isPricedModel(m))
     .map(model => {
       const result = calculateModelCosts(
-        {
-          ...inputs,
-          modelId: model.id,
-          // Clear custom override when comparing across official catalog models
-          customOverride: undefined,
-        },
+        { ...inputs, modelId: model.id, customOverride: undefined },
         modelsToCompare
       );
-      const deltaVsSelectedMonthly = result.monthlyTotalCost - selected.monthlyTotalCost;
-      const deltaPercent = safeDivide(deltaVsSelectedMonthly * 100, selected.monthlyTotalCost);
+      const modelMonthly = result.monthlyTotalCost;
+      const deltaVsSelectedMonthly =
+        modelMonthly !== null && selectedMonthly !== null ? modelMonthly - selectedMonthly : null;
+      const deltaPercent =
+        deltaVsSelectedMonthly !== null && selectedMonthly && selectedMonthly > 0
+          ? (deltaVsSelectedMonthly / selectedMonthly) * 100
+          : null;
       return {
         model,
         result,
@@ -476,16 +593,13 @@ export function compareModels(
         isCheapest: false,
       };
     })
-    .sort((a, b) => a.result.monthlyTotalCost - b.result.monthlyTotalCost);
+    .sort((a, b) => (a.result.monthlyTotalCost ?? Infinity) - (b.result.monthlyTotalCost ?? Infinity));
 
-  if (priced.length > 0) {
+  if (priced.length > 0 && priced[0].result.monthlyTotalCost !== null) {
     priced[0].isCheapest = true;
   }
 
   return priced;
 }
 
-/**
- * Keep unused clamp helper exported cleanly via decimal module.
- */
 export { clamp };

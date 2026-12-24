@@ -20,8 +20,10 @@ import { KpiCard, NumberField, PanelCard, StatusBadge } from '@/components/share
 export function ModelCalculatorModule() {
   const { t, modelInputs, setModelInputs, allModels, currency, customFxRate } = useWorkspace();
   const results = calculateModelCosts(modelInputs, allModels);
-  const money = (usd: number) =>
-    formatMoney(usd, currency, { locale: t.intlLocale, customRate: customFxRate });
+  const money = (usd: number | null) =>
+    usd === null
+      ? 'Quote Required'
+      : formatMoney(usd, currency, { locale: t.intlLocale, customRate: customFxRate });
 
   const breakdownData = [
     { name: 'Input', value: results.monthlyInputCost, color: '#155DFB' },
@@ -59,11 +61,15 @@ export function ModelCalculatorModule() {
           label={t.common.yearly}
           value={money(results.yearlyCost)}
           sublabel={
-            results.estimatedMonthlySavingsVsStandard > 0.005
+            !results.isQuoteRequired && results.estimatedMonthlySavingsVsStandard > 0.005
               ? `Saves ${money(results.estimatedMonthlySavingsVsStandard)}/mo vs standard`
               : `Fixed ×12 + Variable ×365`
           }
-          tone={results.estimatedMonthlySavingsVsStandard > 0.005 ? 'green' : 'default'}
+          tone={
+            !results.isQuoteRequired && results.estimatedMonthlySavingsVsStandard > 0.005
+              ? 'green'
+              : 'default'
+          }
           testId="model-kpi-yearly"
         />
       </div>
@@ -130,7 +136,11 @@ export function ModelCalculatorModule() {
                 >
                   {allModels.map(m => (
                     <option key={m.id} value={m.id}>
-                      {m.providerLabel} — {m.name} (${m.inputPrice}/${m.outputPrice})
+                      {m.providerLabel} — {m.modelName} (
+                      {m.inputPricePerMillion !== null && m.outputPricePerMillion !== null
+                        ? `$${m.inputPricePerMillion}/$${m.outputPricePerMillion}`
+                        : m.pricingStatus}
+                      )
                     </option>
                   ))}
                 </select>
@@ -243,6 +253,38 @@ export function ModelCalculatorModule() {
                     setModelInputs(prev => ({ ...prev, cacheWriteTokensPerRequest: val }))
                   }
                   step={100}
+                />
+                <div className="space-y-1.5">
+                  <label htmlFor="m-cw-ttl" className="block text-xs font-medium text-foreground">
+                    Cache write TTL
+                  </label>
+                  <select
+                    id="m-cw-ttl"
+                    value={modelInputs.cacheWriteDuration ?? 'default'}
+                    onChange={e =>
+                      setModelInputs(prev => ({
+                        ...prev,
+                        cacheWriteDuration: e.target.value as 'default' | '5m' | '30m' | '1h' | '12h',
+                      }))
+                    }
+                    className="w-full h-9 rounded-lg border border-border bg-background px-2.5 text-xs font-mono"
+                  >
+                    <option value="default">Default</option>
+                    <option value="5m">5 min (Anthropic/Kimi)</option>
+                    <option value="30m">30 min (OpenAI 1.25×)</option>
+                    <option value="1h">1 hour (Anthropic/Kimi 2×)</option>
+                    <option value="12h">12 hours (OpenAI 2.5×)</option>
+                  </select>
+                </div>
+                <NumberField
+                  id="m-op-days"
+                  label="Operating days / mo"
+                  value={modelInputs.operatingDaysPerMonth ?? 30}
+                  onChange={val =>
+                    setModelInputs(prev => ({ ...prev, operatingDaysPerMonth: val }))
+                  }
+                  min={1}
+                  max={31}
                 />
                 <NumberField
                   id="m-reasoning-tok"
@@ -458,44 +500,45 @@ export function ModelCalculatorModule() {
                   <tr>
                     <td className="py-2 font-sans text-foreground">Uncached Input</td>
                     <td className="py-2 text-end">{results.billableUncachedInputTokens.toLocaleString('en-US')}</td>
-                    <td className="py-2 text-end">${results.appliedRates.inputPrice.toFixed(4)}</td>
-                    <td className="py-2 text-end">{money(results.costPerRequestInput)}</td>
-                    <td className="py-2 text-end font-semibold">{money(results.monthlyInputCost)}</td>
+                    <td className="py-2 text-end">{results.appliedRates ? `$${results.appliedRates.inputPrice.toFixed(4)}` : 'Quote'}</td>
+                    <td className="py-2 text-end">{results.isQuoteRequired ? '—' : money(results.costPerRequestInput)}</td>
+                    <td className="py-2 text-end font-semibold">{results.isQuoteRequired ? 'Quote' : money(results.monthlyInputCost)}</td>
                   </tr>
                   <tr>
                     <td className="py-2 font-sans text-foreground">Cached Input</td>
                     <td className="py-2 text-end">{results.billableCachedInputTokens.toLocaleString('en-US')}</td>
-                    <td className="py-2 text-end">${results.appliedRates.cachedInputPrice.toFixed(4)}</td>
-                    <td className="py-2 text-end">{money(results.costPerRequestCached)}</td>
-                    <td className="py-2 text-end font-semibold">{money(results.monthlyCachedCost)}</td>
+                    <td className="py-2 text-end">{results.appliedRates ? `$${results.appliedRates.cachedInputPrice.toFixed(4)}` : 'Quote'}</td>
+                    <td className="py-2 text-end">{results.isQuoteRequired ? '—' : money(results.costPerRequestCached)}</td>
+                    <td className="py-2 text-end font-semibold">{results.isQuoteRequired ? 'Quote' : money(results.monthlyCachedCost)}</td>
                   </tr>
                   <tr>
                     <td className="py-2 font-sans text-foreground">Cache Writes</td>
                     <td className="py-2 text-end">{results.billableCacheWriteTokens.toLocaleString('en-US')}</td>
-                    <td className="py-2 text-end">${results.appliedRates.cacheWritePrice.toFixed(4)}</td>
-                    <td className="py-2 text-end">{money(results.costPerRequestCacheWrite)}</td>
-                    <td className="py-2 text-end font-semibold">{money(results.monthlyCacheWriteCost)}</td>
+                    <td className="py-2 text-end">{results.appliedRates ? `$${results.appliedRates.cacheWritePrice.toFixed(4)}` : 'Quote'}</td>
+                    <td className="py-2 text-end">{results.isQuoteRequired ? '—' : money(results.costPerRequestCacheWrite)}</td>
+                    <td className="py-2 text-end font-semibold">{results.isQuoteRequired ? 'Quote' : money(results.monthlyCacheWriteCost)}</td>
                   </tr>
                   <tr>
                     <td className="py-2 font-sans text-foreground">Output Tokens</td>
                     <td className="py-2 text-end">{results.billableOutputTokens.toLocaleString('en-US')}</td>
-                    <td className="py-2 text-end">${results.appliedRates.outputPrice.toFixed(4)}</td>
-                    <td className="py-2 text-end">{money(results.costPerRequestOutput)}</td>
-                    <td className="py-2 text-end font-semibold">{money(results.monthlyOutputCost)}</td>
+                    <td className="py-2 text-end">{results.appliedRates ? `$${results.appliedRates.outputPrice.toFixed(4)}` : 'Quote'}</td>
+                    <td className="py-2 text-end">{results.isQuoteRequired ? '—' : money(results.costPerRequestOutput)}</td>
+                    <td className="py-2 text-end font-semibold">{results.isQuoteRequired ? 'Quote' : money(results.monthlyOutputCost)}</td>
                   </tr>
                   <tr>
                     <td className="py-2 font-sans text-foreground">Reasoning / Thinking</td>
                     <td className="py-2 text-end">{results.billableReasoningTokens.toLocaleString('en-US')}</td>
                     <td className="py-2 text-end">
-                      $
-                      {(results.model.reasoningBilledSeparately ||
-                      results.appliedRates.isCustomOverride
-                        ? results.appliedRates.reasoningOutputPrice
-                        : results.appliedRates.outputPrice
-                      ).toFixed(4)}
+                      {results.appliedRates
+                        ? `$${(results.model.reasoningBilledSeparately ||
+                          results.appliedRates.isCustomOverride
+                            ? results.appliedRates.reasoningOutputPrice
+                            : results.appliedRates.outputPrice
+                          ).toFixed(4)}`
+                        : 'Quote'}
                     </td>
-                    <td className="py-2 text-end">{money(results.costPerRequestReasoning)}</td>
-                    <td className="py-2 text-end font-semibold">{money(results.monthlyReasoningCost)}</td>
+                    <td className="py-2 text-end">{results.isQuoteRequired ? '—' : money(results.costPerRequestReasoning)}</td>
+                    <td className="py-2 text-end font-semibold">{results.isQuoteRequired ? 'Quote' : money(results.monthlyReasoningCost)}</td>
                   </tr>
                   <tr>
                     <td className="py-2 font-sans text-foreground">Fixed Monthly Overhead</td>

@@ -1,9 +1,9 @@
 /**
- * CM. Agent Cost Calculator — Zod Input Validation & Custom Model Schemas
+ * CM. Agent Cost Calculator V2.2 — Zod Input Validation & Custom Model Schemas
  */
 
 import { z } from 'zod';
-import { ModelPricingEntry } from './pricing';
+import { ModelPricingEntry, PRICING_SCHEMA_VERSION } from './pricing';
 
 const finiteNonNegative = z.number().finite().min(0);
 
@@ -31,29 +31,55 @@ export function buildCustomModelEntry(input: CustomModelInput): ModelPricingEntr
     .replace(/[^a-z0-9-]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 48);
+  const today = new Date().toISOString().slice(0, 10);
 
   return {
     id: `custom-${safeSlug || Date.now()}`,
-    modelIdentifier: input.modelIdentifier,
-    name: input.name,
-    provider: 'custom',
+    modelName: input.name,
+    modelApiId: input.modelIdentifier,
+    developer: input.hostingProvider || 'User-defined',
+    inferenceProvider: 'custom',
     providerLabel: 'Custom',
-    hostingProvider: input.hostingProvider || 'User-defined',
-    tier: 'custom',
-    billingUnit: 'per_1m_tokens',
+    modelFamily: 'Custom',
+    releaseStatus: 'GA',
+    pricingStatus: 'CUSTOM',
+    inputPricePerMillion: input.inputPrice,
+    outputPricePerMillion: input.outputPrice,
+    cachedInputPricePerMillion: input.cachedInputPrice ?? null,
+    cacheWritePrices: null,
+    cacheStoragePricePerMillionPerHour: null,
+    reasoningBillingPolicy: 'included_in_output',
+    reasoningOutputPricePerMillion: null,
+    contextPricingTiers: [],
+    batchPricing: { supported: false, discountPercent: null },
+    peakOffPeak: null,
+    region: 'Custom',
     currency: 'USD',
+    contextWindow: input.contextWindow,
+    maximumOutputTokens: null,
+    supportedModalities: ['text'],
+    supportedCapabilities: ['tool_calling'],
+    officialPricingUrl: input.sourceUrl,
+    verifiedAt: null,
+    verificationNotes: input.notes || 'User-defined custom pricing entry.',
+    pricingVersion: PRICING_SCHEMA_VERSION,
+    isCustom: true,
+
+    // Legacy aliases
+    name: input.name,
+    modelIdentifier: input.modelIdentifier,
+    provider: 'custom',
+    hostingProvider: input.hostingProvider || 'User-defined',
     inputPrice: input.inputPrice,
     outputPrice: input.outputPrice,
     cachedInputPrice: input.cachedInputPrice,
-    reasoningBilledSeparately: false,
-    batchSupported: false,
-    contextWindow: input.contextWindow,
-    maxOutputTokens: null,
-    sourceUrl: input.sourceUrl,
-    verificationDate: new Date().toISOString().slice(0, 10),
+    verificationDate: today,
     verificationStatus: 'unverified',
+    sourceUrl: input.sourceUrl,
+    billingUnit: 'per_1m_tokens',
+    batchSupported: false,
+    reasoningBilledSeparately: false,
     notes: input.notes || 'User-defined custom pricing entry.',
-    isCustom: true,
   };
 }
 

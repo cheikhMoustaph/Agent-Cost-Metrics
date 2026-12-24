@@ -10,7 +10,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src --max-warnings 0",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "pricing:check": "node --experimental-strip-types pricing/scripts/pricing-cli.mjs check",
+    "pricing:validate": "node --experimental-strip-types pricing/scripts/pricing-cli.mjs validate",
+    "pricing:update": "node --experimental-strip-types pricing/scripts/pricing-cli.mjs update",
+    "pricing:diff": "node --experimental-strip-types pricing/scripts/pricing-cli.mjs diff"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

@@ -110,10 +110,12 @@ export function LandingHero({
                     className="font-mono text-2xl sm:text-3xl font-semibold tabular-nums mt-1"
                     data-testid="hero-preview-monthly"
                   >
-                    {formatMoney(previewResult.monthlyTotalCost, currency, {
-                      locale: t.intlLocale,
-                      customRate: customFxRate,
-                    })}
+                    {previewResult.monthlyTotalCost !== null
+                      ? formatMoney(previewResult.monthlyTotalCost, currency, {
+                          locale: t.intlLocale,
+                          customRate: customFxRate,
+                        })
+                      : 'Quote Required'}
                   </p>
                 </div>
                 <div>
@@ -121,10 +123,12 @@ export function LandingHero({
                     {t.common.yearly}
                   </p>
                   <p className="font-mono text-xl sm:text-2xl font-medium text-slate-200 tabular-nums mt-1">
-                    {formatMoney(previewResult.yearlyCost, currency, {
-                      locale: t.intlLocale,
-                      customRate: customFxRate,
-                    })}
+                    {previewResult.yearlyCost !== null
+                      ? formatMoney(previewResult.yearlyCost, currency, {
+                          locale: t.intlLocale,
+                          customRate: customFxRate,
+                        })
+                      : 'Quote Required'}
                   </p>
                 </div>
               </div>
@@ -134,8 +138,9 @@ export function LandingHero({
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-slate-300">Model</span>
                     <span className="font-mono text-slate-400">
-                      ${previewResult.appliedRates.inputPrice.toFixed(2)} / $
-                      {previewResult.appliedRates.outputPrice.toFixed(2)} per 1M
+                      {previewResult.appliedRates
+                        ? `$${previewResult.appliedRates.inputPrice.toFixed(2)} / $${previewResult.appliedRates.outputPrice.toFixed(2)} per 1M`
+                        : 'Quote Required'}
                     </span>
                   </div>
                   <select
@@ -187,10 +192,12 @@ export function LandingHero({
                 <span>
                   {t.common.perRun}:{' '}
                   <strong className="font-mono text-white">
-                    {formatMoney(previewResult.costPerRequestTotal, currency, {
-                      locale: t.intlLocale,
-                      customRate: customFxRate,
-                    })}
+                    {previewResult.costPerRequestTotal !== null
+                      ? formatMoney(previewResult.costPerRequestTotal, currency, {
+                          locale: t.intlLocale,
+                          customRate: customFxRate,
+                        })
+                      : 'Quote Required'}
                   </strong>
                 </span>
                 <span className="font-mono">{previewResult.model.verificationDate}</span>

@@ -15,8 +15,8 @@ export function Navbar({
     useWorkspace();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const openPricing = () => {
-    setActiveModule('pricing');
+  const openModule = (mod: 'pricing' | 'optimizer' | 'rag') => {
+    setActiveModule(mod);
     onJumpToWorkspace();
     setMobileOpen(false);
   };
@@ -24,15 +24,20 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-50 border-b border-border/80 bg-background/90 backdrop-blur-md no-print">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
-        {/* Brand */}
+        {/* Official CM. Logo (40px desktop, 32px mobile) */}
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex items-center gap-2 text-start hover:opacity-85 transition-opacity shrink-0"
+          className="flex items-center gap-2.5 text-start hover:opacity-85 transition-opacity shrink-0"
           data-testid="nav-logo"
+          aria-label="CM. Agent Cost Calculator Home"
         >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#121929] dark:bg-[#155DFB] text-white font-display font-bold text-sm tracking-tight shrink-0">
-            CM.
-          </span>
+          <img
+            src="/logo-cm.png?v=2.2"
+            alt="CM. Agent Cost Calculator Logo"
+            width={40}
+            height={40}
+            className="h-8 w-8 sm:h-10 sm:w-10 object-contain shrink-0"
+          />
           <span className="hidden sm:flex flex-col leading-none">
             <span className="font-display font-semibold text-sm sm:text-[15px] text-foreground tracking-tight">
               Agent Cost Calculator
@@ -44,13 +49,27 @@ export function Navbar({
         </button>
 
         {/* Desktop nav */}
-        <nav className="hidden lg:flex items-center gap-6 text-xs font-medium text-muted-foreground">
+        <nav className="hidden lg:flex items-center gap-5 text-xs font-medium text-muted-foreground">
           <button
             onClick={onJumpToWorkspace}
             className="hover:text-foreground transition-colors"
             data-testid="nav-workspace"
           >
             {t.nav.calculator}
+          </button>
+          <button
+            onClick={() => openModule('optimizer')}
+            className="hover:text-foreground transition-colors"
+            data-testid="nav-optimizer"
+          >
+            {locale === 'ar' ? 'مستشار النموذج' : locale === 'fr' ? 'Optimiseur IA' : 'Optimizer'}
+          </button>
+          <button
+            onClick={() => openModule('rag')}
+            className="hover:text-foreground transition-colors"
+            data-testid="nav-rag"
+          >
+            RAG
           </button>
           <button
             onClick={onJumpToDemos}
@@ -60,7 +79,7 @@ export function Navbar({
             {t.nav.demos}
           </button>
           <button
-            onClick={openPricing}
+            onClick={() => openModule('pricing')}
             className="hover:text-foreground transition-colors"
             data-testid="nav-pricing"
           >
@@ -70,7 +89,6 @@ export function Navbar({
 
         {/* Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Currency */}
           <label className="sr-only" htmlFor="cm-currency-select">
             {t.common.currency}
           </label>
@@ -88,7 +106,6 @@ export function Navbar({
             ))}
           </select>
 
-          {/* Language */}
           <div className="relative flex items-center">
             <Globe className="w-3.5 h-3.5 text-muted-foreground pointer-events-none absolute start-2" />
             <label className="sr-only" htmlFor="cm-lang-select">
@@ -107,7 +124,6 @@ export function Navbar({
             </select>
           </div>
 
-          {/* Theme toggle */}
           <button
             type="button"
             onClick={toggleTheme}
@@ -118,7 +134,6 @@ export function Navbar({
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
-          {/* Mobile menu button */}
           <button
             type="button"
             onClick={() => setMobileOpen(o => !o)}
@@ -132,6 +147,10 @@ export function Navbar({
 
       {mobileOpen && (
         <div className="lg:hidden border-t border-border bg-card px-4 py-3 flex flex-col gap-2 text-sm">
+          <div className="flex items-center gap-2 pb-2 mb-1 border-b border-border/70">
+            <img src="/logo-cm.png?v=2.2" alt="CM. Logo" width={28} height={28} className="h-7 w-7 object-contain" />
+            <span className="font-display font-semibold text-sm text-foreground">CM. Agent Cost Calculator</span>
+          </div>
           <button
             onClick={() => {
               onJumpToWorkspace();
@@ -140,6 +159,18 @@ export function Navbar({
             className="text-start py-1.5 font-medium text-foreground"
           >
             {t.nav.calculator}
+          </button>
+          <button
+            onClick={() => openModule('optimizer')}
+            className="text-start py-1.5 font-medium text-foreground"
+          >
+            {locale === 'ar' ? 'مستشار اختيار النموذج' : locale === 'fr' ? 'Optimiseur IA' : 'Smart Model Optimizer'}
+          </button>
+          <button
+            onClick={() => openModule('rag')}
+            className="text-start py-1.5 font-medium text-foreground"
+          >
+            {locale === 'ar' ? 'تكلفة RAG' : 'RAG Cost Calculator'}
           </button>
           <button
             onClick={() => {
@@ -151,7 +182,7 @@ export function Navbar({
             {t.nav.demos}
           </button>
           <button
-            onClick={openPricing}
+            onClick={() => openModule('pricing')}
             className="text-start py-1.5 font-medium text-foreground"
           >
             {t.nav.pricing}

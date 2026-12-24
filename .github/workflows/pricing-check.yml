@@ -1,0 +1,24 @@
+# Disabled by default (manual workflow_dispatch only) until approved.
+# Performs read-only pricing schema validation and staleness check.
+name: Pricing Registry Check (Disabled by Default)
+
+on:
+  workflow_dispatch:
+  # Uncomment below after manual approval to enable weekly checks:
+  # schedule:
+  #   - cron: "0 8 * * 1"
+
+jobs:
+  check-pricing:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: artifacts/agentcost
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --legacy-peer-deps
+      - run: npm run pricing:validate
+      - run: npm run pricing:diff

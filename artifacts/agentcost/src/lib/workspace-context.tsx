@@ -35,7 +35,9 @@ import { LocaleCode, TranslationDict, getTranslation } from '@/lib/i18n';
 export type ModuleId =
   | 'model'
   | 'compare'
+  | 'optimizer'
   | 'agent'
+  | 'rag'
   | 'workflow'
   | 'infra'
   | 'saas'
