@@ -45,6 +45,7 @@ export function KpiCard({
         {label}
       </p>
       <p
+        dir="ltr"
         data-testid={testId}
         className={cn(
           'font-mono text-2xl sm:text-[26px] font-semibold tracking-tight tabular-nums leading-tight',
