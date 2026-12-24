@@ -1,0 +1,24 @@
+{
+  "mission": "CM. Agent Cost Calculator V2.2 — AI Pricing Intelligence & Model Optimization",
+  "status": "APPROVED_WITH_CONDITIONS",
+  "branch": "feat/cm-finops-v2.2",
+  "completedAt": "2026-12-24T11:37:00Z",
+  "registrySummary": {
+    "entries": 55,
+    "providers": 17,
+    "verified": 49,
+    "unverified": 3,
+    "enterpriseQuote": 1,
+    "deprecated": 2
+  },
+  "verification": {
+    "pricingValidate": "PASS (0 errors)",
+    "typecheck": "PASS (0 errors)",
+    "eslint": "PASS (0 errors, 0 warnings)",
+    "vitest": "42/42 PASSED",
+    "build": "PASS (17.26s, 2142 modules)",
+    "playwright": "26/26 PASSED (360/390/768/1024/1440/1920 + AR RTL + 10 brand assets HTTP 200)"
+  },
+  "pushed": false,
+  "deployedPublicly": false
+}

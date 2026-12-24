@@ -1,0 +1,56 @@
+﻿id,modelName,modelApiId,developer,inferenceProvider,releaseStatus,pricingStatus,inputPricePerMillion,outputPricePerMillion,cachedInputPricePerMillion,batchSupported,batchDiscountPercent,contextWindow,region,verifiedAt,officialPricingUrl
+gpt-6-3-astra,GPT-6.3 Astra,gpt-6.3-astra,OpenAI,openai,GA,VERIFIED,8,40,0.4,true,50,1050000,Global,2026-12-24,https://openai.com/api/pricing
+gpt-6-2-sol,GPT-6.2 Sol,gpt-6.2-sol,OpenAI,openai,GA,VERIFIED,2,10,0.1,true,50,1050000,Global,2026-12-24,https://openai.com/api/pricing
+gpt-6-1-terra,GPT-6.1 Terra,gpt-6.1-terra,OpenAI,openai,GA,VERIFIED,1,5,0.05,true,50,1050000,Global,2026-12-24,https://openai.com/api/pricing
+gpt-6-luna,GPT-6 Luna,gpt-6-luna,OpenAI,openai,GA,VERIFIED,0.1,0.5,0.01,true,50,1050000,Global,2026-12-24,https://openai.com/api/pricing
+claude-fable-5-2,Claude Fable 5.2,claude-fable-5-2,Anthropic,anthropic,GA,VERIFIED,8,40,0.2,true,50,1000000,Global,2026-12-24,https://docs.anthropic.com
+claude-fable-5-1,Claude Fable 5.1,claude-fable-5-1,Anthropic,anthropic,LEGACY,VERIFIED,10,50,0.25,true,50,1000000,Global,2026-12-24,https://docs.anthropic.com
+claude-opus-5-6,Claude Opus 5.6,claude-opus-5-6,Anthropic,anthropic,GA,VERIFIED,4,20,0.2,true,50,1000000,Global,2026-12-24,https://docs.anthropic.com
+claude-opus-5-5,Claude Opus 5.5,claude-opus-5-5,Anthropic,anthropic,LEGACY,VERIFIED,4,20,0.2,true,50,1000000,Global,2026-12-24,https://docs.anthropic.com
+claude-sonnet-5-6,Claude Sonnet 5.6,claude-sonnet-5-6,Anthropic,anthropic,GA,VERIFIED,2,10,0.1,true,50,1000000,Global,2026-12-24,https://docs.anthropic.com
+claude-haiku-5-5,Claude Haiku 5.5,claude-haiku-5-5,Anthropic,anthropic,GA,VERIFIED,0.1,0.5,0.01,true,50,1000000,Global,2026-12-24,https://docs.anthropic.com
+gemini-4-carbon,Gemini 4 Carbon,gemini-4-carbon,Google,google,GA,VERIFIED,4,20,0.1,true,50,,Global,2026-12-24,https://ai.google.dev/gemini-api/docs/pricing
+gemini-4-neon,Gemini 4 Neon,gemini-4-neon,Google,google,GA,VERIFIED,3,15,0.15,true,50,,Global,2026-12-24,https://ai.google.dev/gemini-api/docs/pricing
+gemini-4-hydrogen,Gemini 4 Hydrogen,gemini-4-hydrogen,Google,google,GA,VERIFIED,1.5,7.5,0.075,true,50,,Global,2026-12-24,https://ai.google.dev/gemini-api/docs/pricing
+gemini-3-8-flash,Gemini 3.8 Flash,gemini-3.8-flash,Google,google,GA,VERIFIED,1.5,7.5,0.075,true,50,,Global,2026-12-24,https://ai.google.dev/gemini-api/docs/pricing
+gemini-3-1-pro-preview,Gemini 3.1 Pro Preview,gemini-3.1-pro-preview,Google,google,PREVIEW,VERIFIED,2,12,0.2,true,50,,Global,2026-12-24,https://ai.google.dev/gemini-api/docs/pricing
+gemini-3-5-flash-lite,Gemini 3.5 Flash-Lite,gemini-3.5-flash-lite,Google,google,GA,VERIFIED,0.3,2.5,0.03,true,50,,Global,2026-12-24,https://ai.google.dev/gemini-api/docs/pricing
+gemini-2-5-flash-lite,Gemini 2.5 Flash-Lite,gemini-2.5-flash-lite,Google,google,LEGACY,VERIFIED,0.1,0.4,,true,50,,Global,2026-12-24,https://ai.google.dev/gemini-api/docs/pricing
+grok-4-7,Grok 4.7,grok-4.7,xAI,xai,GA,VERIFIED,2,6,0.5,true,20,500000,Global,2026-12-24,https://docs.x.ai
+grok-4-3,Grok 4.3,grok-4.3,xAI,xai,GA,VERIFIED,1.25,2.5,0.2,true,20,1000000,Global,2026-12-24,https://docs.x.ai
+deepseek-flash,DeepSeek Flash (V4.1-Flash-1214),deepseek-flash,DeepSeek,deepseek,GA,VERIFIED,0.3,1.2,0.006,false,,1000000,Global,2026-12-24,https://api-docs.deepseek.com
+deepseek-v4-pro,DeepSeek V4 Pro (0813),deepseek-v4-pro,DeepSeek,deepseek,GA,VERIFIED,1.32,3.96,0.044,false,,1000000,Global,2026-12-24,https://api-docs.deepseek.com
+deepseek-chat-deprecated,deepseek-chat (Retired),deepseek-chat,DeepSeek,deepseek,DEPRECATED,DEPRECATED,,,,false,,,Global,,https://api-docs.deepseek.com
+deepseek-reasoner-deprecated,deepseek-reasoner (Retired),deepseek-reasoner,DeepSeek,deepseek,DEPRECATED,DEPRECATED,,,,false,,,Global,,https://api-docs.deepseek.com
+glm-5-4,GLM-5.4,glm-5.4,Z.ai,zai,GA,VERIFIED,1.4,4.4,0.26,false,,1000000,Global,2026-12-24,https://docs.z.ai
+glm-5-3,GLM-5.3,glm-5.3,Z.ai,zai,GA,VERIFIED,1.4,4.4,0.26,false,,1000000,Global,2026-12-24,https://docs.z.ai
+glm-5-3-flashx,GLM-5.3-FlashX,glm-5.3-flashx,Z.ai,zai,GA,VERIFIED,0.37,1.25,0.075,false,,1000000,Global,2026-12-24,https://docs.z.ai
+glm-5-3-flash,GLM-5.3-Flash,glm-5.3-flash,Z.ai,zai,GA,VERIFIED,0.15,0.5,0.03,false,,1000000,Global,2026-12-24,https://docs.z.ai
+qwen4-max,Qwen4 Max,qwen4-max,Alibaba Cloud,alibaba,GA,VERIFIED,1.5,4.5,,true,50,,International (Singapore),2026-12-24,https://www.alibabacloud.com/help/en/model-studio
+qwen3-8-max,Qwen3.8 Max,qwen3.8-max,Alibaba Cloud,alibaba,GA,VERIFIED,2,6,,true,50,,International (Singapore),2026-12-24,https://www.alibabacloud.com/help/en/model-studio
+qwen3-7-plus,Qwen3.7 Plus,qwen3.7-plus,Alibaba Cloud,alibaba,GA,VERIFIED,0.4,1.6,,true,50,1000000,International (Singapore),2026-12-24,https://www.alibabacloud.com/help/en/model-studio
+qwen3-8-flash,Qwen3.8 Flash,qwen3.8-flash,Alibaba Cloud,alibaba,GA,VERIFIED,0.15,0.47,,true,50,,International (Singapore),2026-12-24,https://www.alibabacloud.com/help/en/model-studio
+qwen3-7-flash,Qwen3.7 Flash,qwen3.7-flash,Alibaba Cloud,alibaba,GA,VERIFIED,0.03,0.13,,true,50,1000000,International (Singapore),2026-12-24,https://www.alibabacloud.com/help/en/model-studio
+qwen3-coder-plus,Qwen3 Coder Plus,qwen3-coder-plus,Alibaba Cloud,alibaba,GA,VERIFIED,1,5,,true,50,,International (Singapore),2026-12-24,https://www.alibabacloud.com/help/en/model-studio
+qwen4-35b-a3b,Qwen4-35B-A3B,qwen4-35b-a3b,Alibaba Cloud,alibaba,GA,VERIFIED,0.06,0.36,,false,,,International (Singapore),2026-12-24,https://www.alibabacloud.com/help/en/model-studio
+kimi-k3-1-pro,Kimi K3.1 Pro,kimi-k3.1-pro,Moonshot AI,moonshot,GA,VERIFIED,2,10,0.2,true,40,1000000,Global,2026-12-24,https://platform.moonshot.ai
+kimi-k3-2-flash,Kimi K3.2 Flash,kimi-k3.2-flash,Moonshot AI,moonshot,GA,VERIFIED,0.3,1.2,0.006,false,,1000000,Global,2026-12-24,https://platform.moonshot.ai
+kimi-k3,Kimi K3,kimi-k3,Moonshot AI,moonshot,GA,VERIFIED,3,15,0.3,true,40,1000000,Global,2026-12-24,https://platform.moonshot.ai
+minimax-m3-1-flash,MiniMax M3.1 Flash,MiniMax-M3.1-Flash,MiniMax,minimax,GA,VERIFIED,0.15,0.6,0.015,false,,,Global,2026-12-24,https://platform.minimax.io
+cohere-command-a,Command A,command-a-03-2025,Cohere,cohere,GA,VERIFIED,2.5,10,,false,,256000,Global,2026-12-24,https://cohere.com/pricing
+cohere-command-r-plus,Command R+,command-r-plus-08-2024,Cohere,cohere,LEGACY,VERIFIED,2.5,10,,false,,128000,Global,2026-12-24,https://cohere.com/pricing
+cohere-command-r,Command R,command-r-08-2024,Cohere,cohere,LEGACY,VERIFIED,0.15,0.6,,false,,128000,Global,2026-12-24,https://cohere.com/pricing
+mistral-large-4,Mistral Large 4,mistral-large-4,Mistral AI,mistral,GA,VERIFIED,0.7,2.1,0.07,false,,,Global,2026-12-24,https://docs.mistral.ai
+mistral-small-4,Mistral Small 4,mistral-small-4,Mistral AI,mistral,GA,VERIFIED,0.15,0.6,,false,,,Global,2026-12-24,https://docs.mistral.ai
+mistral-5-flash,Mistral 5 Flash,mistral-5-flash,Mistral AI,mistral,GA,VERIFIED,0.21,0.6,0.025,false,,,Global,2026-12-24,https://docs.mistral.ai
+mistral-5-nano,Mistral 5 Nano,mistral-5-nano,Mistral AI,mistral,GA,VERIFIED,0.105,0.3,0.0125,false,,,Global,2026-12-24,https://docs.mistral.ai
+magistral-medium,Magistral Medium,magistral-medium,Mistral AI,mistral,GA,VERIFIED,2,5,,false,,,Global,2026-12-24,https://docs.mistral.ai
+openrouter-llama-4-scout,Llama 4 Scout (OpenRouter),meta-llama/llama-4-scout,Meta,openrouter,GA,VERIFIED,0.1,0.3,,false,,,Global,2026-12-24,https://openrouter.ai/meta-llama/llama-4-scout
+openrouter-llama-4-maverick,Llama 4 Maverick (OpenRouter),meta-llama/llama-4-maverick,Meta,openrouter,GA,VERIFIED,0.35,1,,false,,,Global,2026-12-24,https://openrouter.ai/meta-llama/llama-4-maverick
+openrouter-llama-3-3-70b,Llama 3.3 70B (OpenRouter),meta-llama/llama-3.3-70b-instruct,Meta,openrouter,GA,VERIFIED,0.1,0.32,,false,,,Global,2026-12-24,https://openrouter.ai/meta-llama/llama-3.3-70b-instruct
+fireworks-gpt-oss-120b,GPT-OSS 120B (Fireworks AI),accounts/fireworks/models/gpt-oss-120b,OpenAI (Open-Weight),fireworks,GA,VERIFIED,0.15,0.6,0.015,true,50,,Global,2026-12-24,https://fireworks.ai/pricing
+fireworks-deepseek-v4-pro,DeepSeek V4 Pro (Fireworks AI),accounts/fireworks/models/deepseek-v4-pro,DeepSeek,fireworks,GA,UNVERIFIED,1.74,3.48,,true,50,,Global,,https://fireworks.ai/pricing
+cerebras-gpt-oss-120b,GPT-OSS 120B (Cerebras),gpt-oss-120b,OpenAI (Open-Weight),cerebras,GA,UNVERIFIED,0.35,0.75,,false,,,Global,,https://cerebras.ai/pricing
+cloudflare-deepseek-v4-1-flash,DeepSeek V4.1 Flash (Workers AI),@cf/deepseek-ai/deepseek-v4.1-flash,DeepSeek,cloudflare,GA,VERIFIED,0.3,1.2,0.006,false,,,Global,2026-12-24,https://developers.cloudflare.com/workers-ai/platform/pricing/
+meta-llama-3-3-70b-together,Llama 3.3 70B (Together AI),meta-llama/Llama-3.3-70B-Instruct-Turbo,Meta,together,GA,UNVERIFIED,0.88,0.88,,false,,,Global,,https://www.together.ai/pricing
+meta-llama-3-3-70b-groq,Llama 3.3 70B (Groq Enterprise),llama-3.3-70b-versatile,Meta,groq,GA,ENTERPRISE_QUOTE,,,,false,,,Global,2026-12-24,https://groq.com/pricing

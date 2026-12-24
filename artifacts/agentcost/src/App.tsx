@@ -1,114 +1,163 @@
-import { useState, useRef, useEffect } from "react";
-import { Switch, Route, Router as WouterRouter } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
+import { useRef } from 'react';
+import {
+  Bot,
+  Briefcase,
+  Calculator,
+  Database,
+  FileDown,
+  GitCompare,
+  Layers,
+  RotateCcw,
+  Server,
+  Sparkles,
+  TrendingUp,
+  Workflow,
+  PieChart,
+} from 'lucide-react';
+import { WorkspaceProvider, ModuleId, useWorkspace } from '@/lib/workspace-context';
+import { Navbar } from '@/components/layout/Navbar';
+import { LandingHero } from '@/components/LandingHero';
+import { DemoScenariosBar } from '@/components/DemoScenariosBar';
+import { Footer } from '@/components/Footer';
+import { CommercialCta } from '@/components/shared/CommercialCta';
+import { ModelCalculatorModule } from '@/components/modules/ModelCalculatorModule';
+import { ModelComparisonModule } from '@/components/modules/ModelComparisonModule';
+import { OptimizerModule } from '@/components/modules/OptimizerModule';
+import { AgentCalculatorModule } from '@/components/modules/AgentCalculatorModule';
+import { RagCalculatorModule } from '@/components/modules/RagCalculatorModule';
+import { WorkflowCalculatorModule } from '@/components/modules/WorkflowCalculatorModule';
+import { InfraCalculatorModule } from '@/components/modules/InfraCalculatorModule';
+import { SaasEconomicsModule } from '@/components/modules/SaasEconomicsModule';
+import { AgencyPricingModule } from '@/components/modules/AgencyPricingModule';
+import { BudgetPlannerModule } from '@/components/modules/BudgetPlannerModule';
+import { ReportsExportModule } from '@/components/modules/ReportsExportModule';
+import { PricingRegistryModule } from '@/components/modules/PricingRegistryModule';
 
-import { Navbar } from "@/components/layout/Navbar";
-import { Hero } from "@/components/Hero";
-import { Calculator } from "@/components/Calculator";
-import { Results } from "@/components/Results";
-import { Suggestions } from "@/components/Suggestions";
-import { ModelTable } from "@/components/ModelTable";
-import { Presets } from "@/components/Presets";
-import { Waitlist } from "@/components/Waitlist";
-import { Footer } from "@/components/Footer";
+function PlatformShell() {
+  const { t, locale, activeModule, setActiveModule, activeScenarioName, resetAllDefaults } = useWorkspace();
+  const workspaceRef = useRef<HTMLDivElement>(null);
 
-import { defaultInputs, calculateCosts, CalculatorInputs } from "@/lib/calculations";
-import { presets, Preset } from "@/lib/presets";
-import { decodeInputsFromSearch, encodeInputsToSearch } from "@/lib/url-state";
-
-const queryClient = new QueryClient();
-
-function Home() {
-  const [inputs, setInputs] = useState<CalculatorInputs>(() => {
-    // Initialise from URL on first render
-    return decodeInputsFromSearch(window.location.search);
-  });
-  const [activePresetId, setActivePresetId] = useState<string | undefined>();
-  const calculatorRef = useRef<HTMLDivElement>(null);
-
-  // Keep URL in sync whenever inputs change
-  useEffect(() => {
-    const search = encodeInputsToSearch(inputs);
-    const newUrl = search
-      ? `${window.location.pathname}?${search}`
-      : window.location.pathname;
-    window.history.replaceState(null, '', newUrl);
-  }, [inputs]);
-
-  const results = calculateCosts(inputs);
-
-  const handleCalculateClick = () => {
-    calculatorRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const jumpToWorkspace = () => {
+    workspaceRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleExampleClick = () => {
-    const researchPreset = presets.find(p => p.id === 'research');
-    if (researchPreset) {
-      setInputs(researchPreset.inputs);
-      setActivePresetId(researchPreset.id);
-      setTimeout(() => calculatorRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
+  const jumpToDemos = () => {
+    document.getElementById('demo-scenarios')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const tabs: Array<{ id: ModuleId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { id: 'model', label: t.modules.model, icon: Calculator },
+    { id: 'compare', label: t.modules.compare, icon: GitCompare },
+    { id: 'optimizer', label: locale === 'ar' ? 'مستشار النموذج' : locale === 'fr' ? 'Optimiseur IA' : 'Optimizer', icon: Sparkles },
+    { id: 'agent', label: t.modules.agent, icon: Bot },
+    { id: 'rag', label: locale === 'ar' ? 'تكلفة RAG' : 'RAG Cost', icon: Layers },
+    { id: 'workflow', label: t.modules.workflow, icon: Workflow },
+    { id: 'infra', label: t.modules.infra, icon: Server },
+    { id: 'saas', label: t.modules.saas, icon: PieChart },
+    { id: 'agency', label: t.modules.agency, icon: Briefcase },
+    { id: 'budget', label: t.modules.budget, icon: TrendingUp },
+    { id: 'reports', label: t.modules.reports, icon: FileDown },
+    { id: 'pricing', label: t.modules.pricing, icon: Database },
+  ];
+
+  const renderModule = () => {
+    switch (activeModule) {
+      case 'model':
+        return <ModelCalculatorModule />;
+      case 'compare':
+        return <ModelComparisonModule />;
+      case 'optimizer':
+        return <OptimizerModule />;
+      case 'agent':
+        return <AgentCalculatorModule />;
+      case 'rag':
+        return <RagCalculatorModule />;
+      case 'workflow':
+        return <WorkflowCalculatorModule />;
+      case 'infra':
+        return <InfraCalculatorModule />;
+      case 'saas':
+        return <SaasEconomicsModule />;
+      case 'agency':
+        return <AgencyPricingModule />;
+      case 'budget':
+        return <BudgetPlannerModule />;
+      case 'reports':
+        return <ReportsExportModule />;
+      case 'pricing':
+        return <PricingRegistryModule />;
     }
   };
 
-  const handlePresetSelect = (preset: Preset) => {
-    setInputs(preset.inputs);
-    setActivePresetId(preset.id);
-  };
-
-  const handleInputsChange = (newInputs: CalculatorInputs) => {
-    setInputs(newInputs);
-    setActivePresetId(undefined);
-  };
-
   return (
-    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col font-sans selection:bg-primary/30">
-      <Navbar />
+    <div className="min-h-[100dvh] flex flex-col bg-background text-foreground">
+      <Navbar onJumpToWorkspace={jumpToWorkspace} onJumpToDemos={jumpToDemos} />
 
       <main className="flex-1">
-        <Hero
-          onCalculateClick={handleCalculateClick}
-          onExampleClick={handleExampleClick}
-        />
+        <LandingHero onLaunchWorkspace={jumpToWorkspace} onExploreDemos={jumpToDemos} />
+        <DemoScenariosBar />
 
         <div
-          id="calculator"
-          ref={calculatorRef}
-          className="container mx-auto px-4 max-w-6xl pb-24 scroll-mt-20"
+          id="finops-workspace"
+          ref={workspaceRef}
+          className="mx-auto max-w-7xl px-4 sm:px-6 pt-8 pb-10 scroll-mt-20"
         >
-          {/* Presets row */}
-          <div className="mb-6">
-            <Presets onSelect={handlePresetSelect} activePresetId={activePresetId} />
+          {/* Workspace Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+                {t.brand.name}
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Active baseline: <span className="font-medium text-foreground">{activeScenarioName}</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={resetAllDefaults}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              {t.common.reset}
+            </button>
           </div>
 
-          {/* Main calculator grid — stacks on mobile, side-by-side on lg */}
-          <div className="flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-8">
-            {/* Left: inputs */}
-            <div className="lg:col-span-5 xl:col-span-4">
-              <div className="lg:sticky lg:top-24">
-                <Calculator inputs={inputs} onChange={handleInputsChange} />
-                <p className="text-xs text-muted-foreground/60 mt-3 text-center leading-relaxed px-2">
-                  Pricing is approximate. Verify with each provider before production use.
-                </p>
-              </div>
-            </div>
-
-            {/* Right: results */}
-            <div className="lg:col-span-7 xl:col-span-8 space-y-6">
-              <Results results={results} inputs={inputs} />
-              <Suggestions inputs={inputs} results={results} />
-              <div id="model-comparison">
-                <ModelTable inputs={inputs} />
-              </div>
-            </div>
+          {/* Module Tabs — clean wrap on desktop, scrollable on narrow mobile */}
+          <div
+            role="tablist"
+            aria-label="FinOps Modules"
+            className="flex flex-nowrap sm:flex-wrap gap-1 overflow-x-auto pb-2.5 mb-6 border-b border-border no-print"
+          >
+            {tabs.map(tab => {
+              const Icon = tab.icon;
+              const isActive = activeModule === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={isActive}
+                  type="button"
+                  data-testid={`tab-${tab.id}`}
+                  onClick={() => setActiveModule(tab.id)}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors shrink-0 ${
+                    isActive
+                      ? 'bg-[#121929] dark:bg-[#155DFB] text-white'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
+
+          {/* Active Module Panel */}
+          {renderModule()}
+
+          {/* Contextual Commercial CTA (zero private data in URL) */}
+          <CommercialCta />
         </div>
-
-        <section id="waitlist" className="container mx-auto px-4 max-w-6xl pb-24">
-          <Waitlist />
-        </section>
       </main>
 
       <Footer />
@@ -116,26 +165,10 @@ function Home() {
   );
 }
 
-function Router() {
+export default function App() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route component={NotFound} />
-    </Switch>
+    <WorkspaceProvider>
+      <PlatformShell />
+    </WorkspaceProvider>
   );
 }
-
-function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
-  );
-}
-
-export default App;
