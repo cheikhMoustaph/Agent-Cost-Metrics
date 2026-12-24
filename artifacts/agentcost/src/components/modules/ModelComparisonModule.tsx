@@ -1,0 +1,267 @@
+import { useMemo, useState } from 'react';
+import { ExternalLink, Search } from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { useWorkspace } from '@/lib/workspace-context';
+import {
+  PROVIDER_META,
+  ProviderId,
+  compareModels,
+  formatMoney,
+} from '@/lib/finops';
+import { PanelCard, StatusBadge } from '@/components/shared/FinOpsPrimitives';
+
+export function ModelComparisonModule() {
+  const { t, modelInputs, setModelInputs, allModels, currency, customFxRate } = useWorkspace();
+  const [providerFilter, setProviderFilter] = useState<'all' | ProviderId>('all');
+  const [query, setQuery] = useState('');
+
+  const money = (usd: number) =>
+    formatMoney(usd, currency, { locale: t.intlLocale, customRate: customFxRate });
+
+  const comparison = useMemo(
+    () => compareModels(modelInputs, allModels),
+    [modelInputs, allModels]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return comparison.filter(item => {
+      if (providerFilter !== 'all' && item.model.provider !== providerFilter) return false;
+      if (
+        q &&
+        !item.model.name.toLowerCase().includes(q) &&
+        !item.model.providerLabel.toLowerCase().includes(q) &&
+        !item.model.modelIdentifier.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [comparison, providerFilter, query]);
+
+  const chartData = filtered.slice(0, 12).map(row => ({
+    name: row.model.name.replace(' (OpenRouter)', ' (OR)').replace(' (Peak)', ''),
+    cost: Number(row.result.monthlyTotalCost.toFixed(2)),
+    isSelected: row.isSelected,
+    isCheapest: row.isCheapest,
+  }));
+
+  const providers = Array.from(new Set(allModels.map(m => m.provider)));
+
+  return (
+    <div className="space-y-6">
+      <PanelCard
+        title="Cross-Provider Model Comparison"
+        description="Compares every priced model on your exact Module A workload (tokens, caching, context size, volume). Enterprise quote-only entries are excluded from lowest-price ranking."
+      >
+        {/* Filter Bar */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-muted-foreground absolute start-3 top-2.5 pointer-events-none" />
+            <input
+              type="text"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder={t.common.search}
+              className="w-full h-9 rounded-lg border border-border bg-background ps-9 pe-3 text-xs text-foreground focus:border-[#155DFB] focus:outline-none"
+            />
+          </div>
+          <select
+            aria-label="Filter provider"
+            value={providerFilter}
+            onChange={e => setProviderFilter(e.target.value as 'all' | ProviderId)}
+            className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground focus:border-[#155DFB] focus:outline-none"
+          >
+            <option value="all">{t.common.allProviders}</option>
+            {providers.map(p => (
+              <option key={p} value={p}>
+                {PROVIDER_META[p].label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Chart */}
+        <div className="h-64 w-full mb-6" dir="ltr">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={chartData}
+              margin={{ top: 8, right: 16, left: 0, bottom: 32 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--cm-border)" vertical={false} />
+              <XAxis
+                dataKey="name"
+                angle={-25}
+                textAnchor="end"
+                interval={0}
+                tick={{ fontSize: 10, fill: 'var(--cm-muted-fg)' }}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: 'var(--cm-muted-fg)' }}
+                tickFormatter={v => `$${v}`}
+              />
+              <Tooltip
+                formatter={(val: number) => [money(val), 'Monthly']}
+                contentStyle={{
+                  backgroundColor: 'var(--cm-card)',
+                  borderColor: 'var(--cm-border)',
+                  borderRadius: '8px',
+                  fontSize: '12px',
+                }}
+              />
+              <Bar dataKey="cost" radius={[5, 5, 0, 0]}>
+                {chartData.map(entry => (
+                  <Cell
+                    key={entry.name}
+                    fill={
+                      entry.isSelected
+                        ? '#155DFB'
+                        : entry.isCheapest
+                        ? '#10B981'
+                        : '#6160FF'
+                    }
+                    fillOpacity={entry.isSelected || entry.isCheapest ? 1 : 0.7}
+                  />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="border-b border-border text-muted-foreground">
+                <th className="py-2.5 px-2 text-start font-semibold">Provider / Model</th>
+                <th className="py-2.5 px-2 text-end font-semibold">In $/1M</th>
+                <th className="py-2.5 px-2 text-end font-semibold">Cached $/1M</th>
+                <th className="py-2.5 px-2 text-end font-semibold">Out $/1M</th>
+                <th className="py-2.5 px-2 text-end font-semibold">{t.common.contextLimit}</th>
+                <th className="py-2.5 px-2 text-end font-semibold">{t.common.monthly}</th>
+                <th className="py-2.5 px-2 text-end font-semibold">Δ vs Selected</th>
+                <th className="py-2.5 px-2 text-center font-semibold">Status</th>
+                <th className="py-2.5 px-2 text-center font-semibold no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {filtered.map(row => (
+                <tr
+                  key={row.model.id}
+                  className={
+                    row.isSelected
+                      ? 'bg-[#155DFB]/5'
+                      : 'hover:bg-muted/50 transition-colors'
+                  }
+                >
+                  <td className="py-2.5 px-2">
+                    <div className="font-semibold text-foreground flex items-center gap-1.5 flex-wrap">
+                      <span>{row.model.name}</span>
+                      {row.isSelected && (
+                        <span className="rounded bg-[#155DFB] px-1.5 py-0.5 text-[9px] font-semibold text-white uppercase">
+                          Selected
+                        </span>
+                      )}
+                      {row.isCheapest && (
+                        <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-semibold text-white uppercase">
+                          Lowest
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
+                      <span>{row.model.providerLabel}</span>
+                      <span className="font-mono text-[10px]">{row.model.verificationDate}</span>
+                      {row.model.sourceUrl && (
+                        <a
+                          href={row.model.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-0.5 text-[#155DFB] hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-2 text-end font-mono tabular-nums">
+                    ${row.model.inputPrice.toFixed(3)}
+                  </td>
+                  <td className="py-2.5 px-2 text-end font-mono tabular-nums text-muted-foreground">
+                    {row.model.cachedInputPrice !== undefined
+                      ? `$${row.model.cachedInputPrice.toFixed(3)}`
+                      : '—'}
+                  </td>
+                  <td className="py-2.5 px-2 text-end font-mono tabular-nums">
+                    ${row.model.outputPrice.toFixed(2)}
+                  </td>
+                  <td className="py-2.5 px-2 text-end font-mono tabular-nums text-muted-foreground">
+                    {row.model.contextWindow
+                      ? `${Math.round(row.model.contextWindow / 1000)}K`
+                      : 'Unlisted'}
+                  </td>
+                  <td className="py-2.5 px-2 text-end font-mono font-semibold tabular-nums">
+                    {money(row.result.monthlyTotalCost)}
+                  </td>
+                  <td className="py-2.5 px-2 text-end font-mono tabular-nums">
+                    {row.isSelected ? (
+                      <span className="text-muted-foreground">—</span>
+                    ) : row.deltaVsSelectedMonthly > 0 ? (
+                      <span className="text-rose-600 dark:text-rose-400">
+                        +{money(row.deltaVsSelectedMonthly)}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-600 dark:text-emerald-400">
+                        {money(row.deltaVsSelectedMonthly)}
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-2 text-center">
+                    <StatusBadge
+                      status={row.model.verificationStatus}
+                      labels={{
+                        verified: t.common.verified,
+                        unverified: t.common.unverified,
+                        enterprise: t.common.enterprise,
+                      }}
+                    />
+                  </td>
+                  <td className="py-2.5 px-2 text-center no-print">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setModelInputs(prev => ({
+                          ...prev,
+                          modelId: row.model.id,
+                          customOverride: undefined,
+                        }))
+                      }
+                      className="rounded-md border border-border bg-card px-2 py-1 text-[11px] font-medium hover:bg-muted transition-colors"
+                    >
+                      Use
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="py-8 text-center text-muted-foreground">
+                    {t.common.noResults}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </PanelCard>
+    </div>
+  );
+}
