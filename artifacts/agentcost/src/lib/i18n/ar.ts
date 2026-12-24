@@ -3,7 +3,7 @@ import { TranslationDict } from './types';
 export const ar: TranslationDict = {
   dir: 'rtl',
   langName: 'العربية',
-  intlLocale: 'ar-SA',
+  intlLocale: 'en-US',
   brand: {
     short: 'CM.',
     name: 'CM. حاسبة تكاليف الذكاء الاصطناعي',

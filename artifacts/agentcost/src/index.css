@@ -120,6 +120,14 @@ html[lang="ar"] {
   font-variant-numeric: tabular-nums;
 }
 
+/* Keep Western financial numbers, currency signs & decimals clean inside RTL */
+[dir="rtl"] .font-mono.tabular-nums,
+[dir="rtl"] [data-testid^="hero-preview-"],
+[dir="rtl"] [data-testid*="-kpi-"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 /* Print / PDF report styling */
 @media print {
   @page {
