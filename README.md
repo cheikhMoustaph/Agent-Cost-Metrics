@@ -44,7 +44,7 @@ Open `http://127.0.0.1:5173`.
 
 ```bash
 npm run typecheck   # TypeScript strict check
-npm test            # Vitest financial engine tests (27 tests)
+npm test            # Vitest financial engine tests (42 tests)
 npm run build       # Production build -> dist/public
 ```
 
